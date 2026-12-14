@@ -44,6 +44,7 @@ jobs:
       - uses: subosito/flutter-action@v2.24.0
         with:
           channel: stable
+          flutter-version: 3.38.5   # newer stables deprecate package:flutter/material.dart; migrate before bumping
           cache: true
       - run: flutter pub get
       - run: flutter analyze

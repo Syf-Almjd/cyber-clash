@@ -2,6 +2,8 @@
 
 A Flutter + [Flame](https://flame-engine.org) port of the arena, with the same commands, weaknesses and patch logic as the web game.
 
+Built and tested with **Flutter 3.38** (pinned in CI).
+
 ```bash
 flutter create . --platforms=ios,android,web   # one time: generate platform folders
 flutter pub get
