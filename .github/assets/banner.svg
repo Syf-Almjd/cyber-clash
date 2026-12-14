@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="Cyber Clash: type real security commands, scan weaknesses, patch towers, smash the Mainframe">
+  <defs>
+    <pattern id="redcheck" width="48" height="48" patternUnits="userSpaceOnUse">
+      <rect width="48" height="48" fill="#4a2a2c"/>
+      <rect width="24" height="24" fill="#53302f"/>
+      <rect x="24" y="24" width="24" height="24" fill="#53302f"/>
+    </pattern>
+    <pattern id="bluecheck" width="48" height="48" patternUnits="userSpaceOnUse">
+      <rect width="48" height="48" fill="#22354d"/>
+      <rect width="24" height="24" fill="#273c56"/>
+      <rect x="24" y="24" width="24" height="24" fill="#273c56"/>
+    </pattern>
+    <!-- a flat tower: base, body, screen, crown slot -->
+    <g id="tower">
+      <rect x="-34" y="58" width="68" height="18" rx="5" fill="#12141b"/>
+      <rect x="-30" y="54" width="60" height="16" rx="5" fill="currentColor" stroke="#12141b" stroke-width="4"/>
+      <rect x="-22" y="-6" width="44" height="62" rx="5" fill="currentColor" stroke="#12141b" stroke-width="4"/>
+      <rect x="-16" y="6" width="32" height="5" rx="2" fill="#12141b" opacity="0.55"/>
+      <rect x="-16" y="16" width="32" height="12" rx="3" fill="#12141b"/>
+      <rect x="-16" y="34" width="32" height="5" rx="2" fill="#12141b" opacity="0.55"/>
+      <rect x="-26" y="-14" width="52" height="12" rx="4" fill="currentColor" stroke="#12141b" stroke-width="4"/>
+    </g>
+  </defs>
+
+  <!-- arena: red half, river, blue half -->
+  <rect width="1280" height="420" fill="#1a1c24"/>
+  <rect x="0" y="0" width="600" height="420" fill="url(#redcheck)"/>
+  <rect x="680" y="0" width="600" height="420" fill="url(#bluecheck)"/>
+  <rect x="600" y="0" width="80" height="420" fill="#2f6fb0"/>
+  <path d="M618 30 q10 -8 20 0 t20 0 M612 120 q10 -8 20 0 t20 0 M624 210 q10 -8 20 0 t20 0 M614 300 q10 -8 20 0 t20 0 M622 385 q10 -8 20 0 t20 0" stroke="#bcdcff" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <rect x="596" y="0" width="6" height="420" fill="#12141b"/>
+  <rect x="678" y="0" width="6" height="420" fill="#12141b"/>
+
+  <!-- towers -->
+  <g color="#e5533d">
+    <use href="#tower" x="96" y="70"/>
+    <use href="#tower" x="96" y="270"/>
+    <use href="#tower" x="196" y="170"/>
+    <rect x="182" y="160" width="28" height="12" rx="2" fill="#f2c230"/>
+  </g>
+  <g color="#4a90d9">
+    <use href="#tower" x="1184" y="70"/>
+    <use href="#tower" x="1184" y="270"/>
+    <use href="#tower" x="1084" y="170"/>
+    <rect x="1070" y="160" width="28" height="12" rx="2" fill="#f2c230"/>
+  </g>
+
+  <!-- central panel with hard offset shadow -->
+  <rect x="318" y="62" width="656" height="306" rx="22" fill="#12141b"/>
+  <rect x="306" y="50" width="656" height="306" rx="22" fill="#252833" stroke="#12141b" stroke-width="5"/>
+
+  <!-- tag -->
+  <rect x="512" y="74" width="244" height="32" rx="8" fill="#e5533d" stroke="#12141b" stroke-width="4"/>
+  <text x="634" y="97" text-anchor="middle" font-family="ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif" font-size="17" font-weight="900" letter-spacing="2" fill="#ffffff">RED VS BLUE ARENA</text>
+
+  <!-- title: ink shadow, then stroked yellow -->
+  <g font-family="ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Arial Black', system-ui, sans-serif" font-size="76" font-weight="900" text-anchor="middle" letter-spacing="2">
+    <text x="640" y="196" fill="#12141b" stroke="#12141b" stroke-width="12" stroke-linejoin="round">CYBER CLASH</text>
+    <text x="634" y="190" fill="#f2c230" stroke="#12141b" stroke-width="10" stroke-linejoin="round" paint-order="stroke">CYBER CLASH</text>
+  </g>
+
+  <text x="634" y="238" text-anchor="middle" font-family="ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif" font-size="19" font-weight="800" fill="#f3efe6">Type real security commands. Scan. Patch. Smash the Mainframe.</text>
+
+  <!-- terminal strip -->
+  <rect x="346" y="262" width="576" height="70" rx="10" fill="#12141b"/>
+  <g font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="18" font-weight="700">
+    <text x="366" y="291" fill="#9aa0ad">$ <tspan fill="#f3efe6">nmap -sV left</tspan></text>
+    <text x="366" y="318" fill="#6fbf73">ok: <tspan fill="#f3efe6">Port Drones deployed on left lane</tspan></text>
+    <rect x="536" y="276" width="11" height="20" fill="#f2c230"/>
+  </g>
+</svg>
