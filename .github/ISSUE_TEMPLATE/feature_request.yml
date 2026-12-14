@@ -1,0 +1,18 @@
+name: Idea or new command
+description: Suggest a mechanic, command, weakness type or balance change
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should the player be able to do, and what real security concept does it teach?
+    validations: { required: true }
+  - type: textarea
+    id: example
+    attributes:
+      label: Example terminal session
+      render: console
+      placeholder: |
+        $ hydra right
+        ok: Credential Stuffer deployed on right lane (-4 BW, cooldown 6s)

@@ -1,0 +1,26 @@
+name: Bug report
+description: Something in the arena doesn't work the way it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the commands you typed, if relevant.
+      placeholder: "I typed `patch left --accept sqli` and ..."
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations: { required: true }
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [Co-op Coach, Manual, Auto AI, Study (/study), Mobile]
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 140 on macOS
