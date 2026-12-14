@@ -13,6 +13,9 @@ export const C = {
   green: "#6fbf73",
   violet: "#9b6bd6",
   orange: "#f2994a",
+  cyan: "#7fd3e6",
+  line: "#2e3240",
+  surface: "#1b1e27",
 } as const;
 
 export const FONT = "ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif";

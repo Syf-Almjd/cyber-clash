@@ -1,6 +1,6 @@
 # Cyber Clash · mobile
 
-A Flutter + [Flame](https://flame-engine.org) port of the arena, with the same commands, weaknesses and patch logic as the web game.
+A Flutter + [Flame](https://flame-engine.org) port of the arena, with the same weaknesses and patch logic as the web game. It still uses the v1 lane syntax (`sqlmap left`); the IP-based network from web 1.1 isn't ported yet.
 
 Built and tested with **Flutter 3.38** (pinned in CI).
 

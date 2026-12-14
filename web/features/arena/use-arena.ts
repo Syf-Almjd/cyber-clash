@@ -7,6 +7,7 @@ import { cooldownLeft } from "@/lib/arena/cooldowns";
 import { paintCardIcon } from "@/lib/arena/icons";
 import { renderArena } from "@/lib/arena/renderer";
 import { createArenaState, stepArena, stepAttractDemo, towerAtPoint } from "@/lib/arena/simulation";
+import { ipOf } from "@/lib/arena/network";
 import { playSfx } from "@/lib/arena/sound";
 import { runCommand } from "@/lib/arena/terminal";
 import { computeArenaMetrics, exportArenaCsv, exportArenaJson } from "@/lib/arena/telemetry";
@@ -179,15 +180,14 @@ export function useArena() {
     const y = ((clientY - rect.top) / rect.height) * ARENA_SIZE.h;
     const t = towerAtPoint(s, x, y);
     if (t) {
+      const ip = ipOf(t.id);
       if (t.team === "blue") {
-        setInput(`patch ${t.lane} --accept `);
-      } else if (t.lane === "core") {
-        setInput("cve-2026 core");
+        setInput(`patch ${ip} --accept `);
       } else if (!t.weaknessKnown) {
-        setInput(`nmap -sV ${t.lane}`);
+        setInput(`nmap -sV ${ip}`);
       } else {
-        const atk = t.weakness === "sqli" ? "sqlmap" : t.weakness === "phish" ? "phish" : "rootkit";
-        setInput(`${atk} ${t.lane}`);
+        const atk = t.weakness === "sqli" ? "sqlmap -u" : t.weakness === "phish" ? "phish" : "rootkit";
+        setInput(`${atk} ${ip}`);
       }
     }
     inputRef.current?.focus();

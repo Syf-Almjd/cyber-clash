@@ -7,10 +7,10 @@ import { OnboardingGuide } from "./OnboardingGuide";
 import { C, FONT, MONO } from "./theme";
 import { CARDS, COOLDOWN, DECK_ORDER, SPECS, WEAKNESS_COLOR, WEAKNESS_LABEL, type ArenaCondition } from "./use-arena";
 
-const MODES: { id: ArenaCondition; title: string; tag: string; desc: string }[] = [
-  { id: "coach", title: "CO-OP COACH", tag: "Condition C", desc: "You type commands. Pip suggests, The Boss calls out mistakes." },
-  { id: "manual", title: "MANUAL", tag: "Condition A", desc: "Pure terminal skill. No AI helper or man pages." },
-  { id: "automated", title: "AUTO AI", tag: "Condition B", desc: "Watch the AI commander type and explain every move." },
+const MODES: { id: ArenaCondition; title: string; study: string; desc: string }[] = [
+  { id: "coach", title: "Co-op Coach", study: "C", desc: "You type. Pip suggests moves, The Boss calls out mistakes." },
+  { id: "manual", title: "Manual", study: "A", desc: "Just you and the terminal. No AI help." },
+  { id: "automated", title: "Auto AI", study: "B", desc: "Watch the AI play and explain every command." },
 ];
 
 export function ArenaLobby({
@@ -25,97 +25,51 @@ export function ArenaLobby({
   const [condition, setCondition] = useState<ArenaCondition>("coach");
   const [showManual, setShowManual] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [research, setResearch] = useState(false);
 
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(14, 16, 22, 0.72)", fontFamily: FONT }}>
-      <div className="cc-slam" style={{ width: "100%", maxWidth: 520, background: C.panel, border: `4px solid ${C.ink}`, borderRadius: 20, padding: "22px 20px", boxShadow: `8px 8px 0 ${C.ink}`, textAlign: "center" }}>
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12, marginBottom: 8 }}>
-          <CharacterPortrait who="helper" size={44} />
-          <div>
-            <div style={{ display: "inline-block", background: C.red, color: C.text, border: `3px solid ${C.ink}`, borderRadius: 6, padding: "2px 10px", fontSize: 11, fontWeight: 900, letterSpacing: 1 }}>
-              RED VS BLUE ARENA
-            </div>
-            <h1 style={{ margin: "4px 0 0", fontSize: 44, lineHeight: 0.95, color: C.yellow, textShadow: `4px 4px 0 ${C.ink}` }}>
-              CYBER CLASH
-            </h1>
-          </div>
-          <CharacterPortrait who="boss" size={44} />
+    <div className="cc-lobby-backdrop" style={{ fontFamily: FONT }}>
+      <div className="cc-lobby cc-slam">
+        <div style={{ display: "flex", justifyContent: "center", gap: 10, marginBottom: 14 }}>
+          <CharacterPortrait who="helper" size={38} />
+          <CharacterPortrait who="boss" size={38} />
         </div>
-
-        <p style={{ margin: "8px 0 16px", color: C.text, fontSize: 14, fontWeight: 700 }}>
-          Type real security commands. Scan weaknesses. Patch towers. Smash the Mainframe!
+        <h1 className="cc-logo">CYBER CLASH</h1>
+        <p style={{ margin: "10px 0 24px", color: "#c9ccd4", fontSize: 15, lineHeight: 1.5 }}>
+          Hack their hosts. Defend yours.<br />Every move is a real command.
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 14 }}>
-          {MODES.map((m) => {
-            const active = condition === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setCondition(m.id)}
-                className="cc-btn"
-                style={{
-                  background: active ? C.yellow : C.bg,
-                  color: active ? C.ink : C.text,
-                  padding: "10px 6px",
-                  fontSize: 12,
-                  borderBottomWidth: active ? 4 : 6,
-                }}
-              >
-                <div>{m.title}</div>
-                <div style={{ fontSize: 10, opacity: 0.75, marginTop: 2 }}>{m.tag}</div>
-              </button>
-            );
-          })}
+        <div className="cc-segment" role="radiogroup" aria-label="Mode">
+          {MODES.map((m) => (
+            <button key={m.id} type="button" role="radio" aria-checked={condition === m.id} onClick={() => setCondition(m.id)} className={condition === m.id ? "on" : ""}>
+              {m.title}
+              {research && <span style={{ opacity: 0.6, marginLeft: 4 }}>· {m.study}</span>}
+            </button>
+          ))}
         </div>
+        <p style={{ margin: "10px 0 20px", fontSize: 13, color: C.dim, minHeight: 20 }}>{MODES.find((m) => m.id === condition)!.desc}</p>
 
-        <div style={{ background: C.bg, border: `3px solid ${C.ink}`, borderRadius: 10, padding: "8px 12px", fontSize: 13, color: C.dim, marginBottom: 16 }}>
-          {MODES.find((m) => m.id === condition)!.desc}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onStart(condition)}
-          className="cc-btn"
-          style={{ width: "100%", background: C.green, color: C.ink, fontSize: 24, padding: "14px 24px", boxShadow: `4px 4px 0 ${C.ink}` }}
-        >
-          ▶ BATTLE NOW
+        <button type="button" onClick={() => onStart(condition)} className="cc-play">
+          ▶&nbsp; Play
         </button>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", gap: 6 }}>
-            <button
-              type="button"
-              onClick={() => setShowGuide(true)}
-              className="cc-btn"
-              style={{ background: C.yellow, color: C.ink, fontSize: 12, padding: "7px 12px", borderBottomWidth: 4 }}
-            >
-              HOW TO PLAY
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowManual(true)}
-              className="cc-btn"
-              style={{ background: C.blue, color: C.ink, fontSize: 12, padding: "7px 12px", borderBottomWidth: 4 }}
-            >
-              MANUAL
-            </button>
-          </div>
-
-          <label style={{ fontSize: 12, color: C.dim, fontWeight: 800 }}>
-            ID{" "}
-            <input
-              value={participantId}
-              onChange={(e) => onParticipantChange(e.target.value)}
-              style={{ width: 62, background: C.bg, color: C.text, border: `3px solid ${C.ink}`, borderRadius: 6, padding: "3px 7px", fontFamily: MONO, fontWeight: 700 }}
-            />
-          </label>
-
-          <Link href="/study" style={{ fontSize: 12, fontWeight: 800, color: C.dim, textDecoration: "underline" }}>
-            Study Quiz
-          </Link>
+        <div className="cc-lobby-links">
+          <button type="button" onClick={() => setShowGuide(true)}>How to play</button>
+          <span>·</span>
+          <button type="button" onClick={() => setShowManual(true)}>Commands</button>
+          <span>·</span>
+          <button type="button" onClick={() => setResearch((r) => !r)} aria-expanded={research}>Research mode</button>
         </div>
+
+        {research && (
+          <div className="cc-research">
+            <label>
+              Participant ID
+              <input value={participantId} onChange={(e) => onParticipantChange(e.target.value)} style={{ fontFamily: MONO }} />
+            </label>
+            <Link href="/study">Open study flow →</Link>
+          </div>
+        )}
       </div>
 
       {showGuide && (
@@ -129,36 +83,39 @@ export function ArenaLobby({
       )}
 
       {showManual && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(14, 16, 22, 0.88)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 50 }}>
-          <div className="cc-slam" style={{ background: C.panel, border: `4px solid ${C.ink}`, borderRadius: 16, padding: 18, width: "100%", maxWidth: 640, maxHeight: "86dvh", overflowY: "auto", boxShadow: `8px 8px 0 ${C.ink}` }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 20, color: C.yellow }}>COMMAND MANUAL</h2>
-              <button type="button" onClick={() => setShowManual(false)} className="cc-btn" style={{ background: C.red, color: C.text, padding: "4px 12px", fontSize: 12, borderBottomWidth: 4 }}>
-                CLOSE
-              </button>
+        <div className="cc-modal-backdrop" onClick={() => setShowManual(false)}>
+          <div className="cc-modal cc-slam" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Commands</h2>
+              <button type="button" onClick={() => setShowManual(false)} className="cc-icon-btn" aria-label="Close">✕</button>
             </div>
+            <p style={{ margin: "0 0 14px", fontSize: 13, color: C.dim }}>
+              Red hosts live in <code style={{ fontFamily: MONO, color: C.red }}>203.0.113.0/24</code>, yours in{" "}
+              <code style={{ fontFamily: MONO, color: C.blue }}>10.0.0.0/24</code>. Type <code style={{ fontFamily: MONO, color: C.text }}>hosts</code> in-game to list them.
+            </p>
             <div style={{ display: "grid", gap: 8 }}>
               {DECK_ORDER.map((id) => {
                 const c = CARDS[id];
                 const spec = SPECS.find((s) => s.card === id)!;
                 return (
-                  <div key={id} style={{ display: "flex", gap: 10, alignItems: "center", background: C.bg, border: `3px solid ${C.ink}`, borderRadius: 10, padding: 8 }}>
-                    <CardIcon id={id} size={42} />
-                    <div style={{ minWidth: 0, textAlign: "left" }}>
-                      <div style={{ fontWeight: 900, fontSize: 13 }}>
-                        {c.name} <span style={{ color: C.yellow }}>{c.cost} BW / {COOLDOWN[id]}s</span>
-                        {c.attackType && (
-                          <span style={{ marginLeft: 6, background: WEAKNESS_COLOR[c.attackType], color: C.ink, fontSize: 10, padding: "1px 5px", borderRadius: 3 }}>
-                            {WEAKNESS_LABEL[c.attackType]} 1.75x
-                          </span>
-                        )}
-                      </div>
-                      <code style={{ fontFamily: MONO, fontSize: 12, color: C.green }}>$ {spec.usage}</code>
-                      <div style={{ fontSize: 12, color: C.dim }}>{spec.real}</div>
+                  <div key={id} className="cc-cmd-row">
+                    <CardIcon id={id} size={36} />
+                    <div style={{ minWidth: 0, textAlign: "left", flex: 1 }}>
+                      <code style={{ fontFamily: MONO, fontSize: 13, color: C.green }}>{spec.usage}</code>
+                      <div style={{ fontSize: 12.5, color: "#c9ccd4", marginTop: 2 }}>{spec.what}</div>
+                    </div>
+                    <div style={{ textAlign: "right", fontSize: 11, color: C.dim, whiteSpace: "nowrap" }}>
+                      <div style={{ color: C.yellow, fontWeight: 800 }}>{c.cost} BW</div>
+                      <div>{COOLDOWN[id]}s</div>
+                      {c.attackType && <div style={{ color: WEAKNESS_COLOR[c.attackType], fontWeight: 800 }}>{WEAKNESS_LABEL[c.attackType]}</div>}
                     </div>
                   </div>
                 );
               })}
+              <div className="cc-cmd-row" style={{ display: "block", textAlign: "left" }}>
+                <code style={{ fontFamily: MONO, fontSize: 13, color: C.green }}>{SPECS.find((s) => s.name === "patch")!.usage}</code>
+                <div style={{ fontSize: 12.5, color: "#c9ccd4", marginTop: 2 }}>{SPECS.find((s) => s.name === "patch")!.what}</div>
+              </div>
             </div>
           </div>
         </div>

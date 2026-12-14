@@ -64,8 +64,8 @@
   <!-- terminal strip -->
   <rect x="346" y="262" width="576" height="70" rx="10" fill="#12141b"/>
   <g font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="18" font-weight="700">
-    <text x="366" y="291" fill="#9aa0ad">$ <tspan fill="#f3efe6">nmap -sV left</tspan></text>
-    <text x="366" y="318" fill="#6fbf73">ok: <tspan fill="#f3efe6">Port Drones deployed on left lane</tspan></text>
-    <rect x="536" y="276" width="11" height="20" fill="#f2c230"/>
+    <text x="366" y="291" fill="#9aa0ad">$ <tspan fill="#f3efe6">sqlmap -u 203.0.113.20</tspan></text>
+    <text x="366" y="318" fill="#6fbf73">✓ <tspan fill="#f3efe6">SQLi Breaker → 203.0.113.20  -4 BW</tspan></text>
+    <rect x="636" y="276" width="11" height="20" fill="#f2c230"/>
   </g>
 </svg>

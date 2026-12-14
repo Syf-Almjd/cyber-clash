@@ -27,7 +27,7 @@ export function CyberClashArena() {
       <TopBar hud={a.hud} muted={a.muted} onPause={a.togglePause} onMute={a.toggleMute} onExit={a.returnToLobby} />
 
       <div className="cc-play-grid">
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
           <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", width: "100%" }}>
             <canvas
               ref={a.canvasRef}
@@ -42,9 +42,8 @@ export function CyberClashArena() {
                 aspectRatio: `${ARENA_SIZE.w} / ${ARENA_SIZE.h}`,
                 display: "block",
                 cursor: "pointer",
-                borderRadius: 12,
-                border: `4px solid ${C.ink}`,
-                boxShadow: `6px 6px 0 ${C.ink}`,
+                borderRadius: 16,
+                border: `3px solid ${C.ink}`,
               }}
             />
             {a.hud.status === "paused" && (
@@ -56,7 +55,7 @@ export function CyberClashArena() {
               </div>
             )}
           </div>
-          <div style={{ width: "100%", maxWidth: 520 }}>
+          <div style={{ width: "100%", maxWidth: 560 }}>
             <CommandChips hud={a.hud} onPick={a.prefill} />
           </div>
         </div>

@@ -18,7 +18,7 @@
 
 <p align="center">
   <b>A real-time red-vs-blue tower fight with no buttons to click. You win by typing security commands into a terminal.</b><br>
-  <sub>Scan with <code>nmap</code>. Read the IDS log. Patch the right weakness. Drop a <code>cve-2026</code> on the enemy Mainframe before the clock runs out.</sub>
+  <sub>Every tower is a host with an IP. Fingerprint it with <code>nmap</code>, exploit its weak service, read your IDS, block the attacker's IP and pivot to their core before the clock runs out.</sub>
 </p>
 
 <p align="center">
@@ -45,43 +45,54 @@ It is also a research instrument. The same match can be played **manually**, **f
 
 <table>
   <tr>
-    <td width="50%"><img src=".github/assets/battle.png" alt="Co-op coach mode: the terminal, the AI helper Pip, and The Boss calling out a weak tower"></td>
-    <td width="50%"><img src=".github/assets/lobby.png" alt="Lobby: pick Co-op Coach, Manual or Auto AI and hit Battle Now"></td>
+    <td width="50%"><img src=".github/assets/battle.png" alt="Co-op coach mode: host discovery, a scan, an attack, an IDS alert and an iptables block in the terminal"></td>
+    <td width="50%"><img src=".github/assets/lobby.png" alt="Lobby: pick Co-op Coach, Manual or Auto AI and press Play"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Co-op Coach.</b> You type; Pip suggests; The Boss calls out mistakes.</sub></td>
+    <td align="center"><sub><b>In a match.</b> Discover hosts, scan, exploit, read the IDS, block the source.</sub></td>
     <td align="center"><sub><b>Lobby.</b> Pick a mode and get into a fight in one click.</sub></td>
   </tr>
 </table>
 
 ## How to play
 
-Each side defends **three towers**: two outer towers and a **Mainframe**. A match lasts **3 minutes**, bandwidth doubles in the last 60 seconds, and a tie goes to sudden death. Every command costs **bandwidth (BW)** and has its own cooldown.
+Every tower is a **host on a network**. Red's three hosts sit in `203.0.113.0/24`, yours in `10.0.0.0/24`. Destroy Red's two outer hosts and its core while keeping yours alive. A match lasts **3 minutes**, bandwidth doubles in the last 60 seconds, and a tie goes to sudden death. Every command costs **bandwidth (BW)** and has a cooldown.
 
 ```console
-$ nmap -sV left
-ok: Port Drones deployed on left lane (-2 BW, cooldown 3s)
-[IDS] sqlmap activity on left lane (SQLi)
-$ patch left --accept sqli
-ok: Blue Firewall now keeps only a SQLi weakness (-2 BW)
-$ phish right
-ok: Phish Swarm deployed on right lane (-3 BW, cooldown 4s)
-$ ai what should I do
-AI> A Red unit is heading down the left lane. Intercept it.
-AI> suggested: edr left   (press Tab on an empty line to load it)
+$ nmap -sn 203.0.113.0/24
+✓ 3 hosts up in 203.0.113.0/24
+    203.0.113.10  gw.redcorp.net
+    203.0.113.20  auth.redcorp.net
+    203.0.113.5   core.redcorp.net
+$ nmap -sV 203.0.113.20
+✓ Port Drones → 203.0.113.20  -2 BW
+  nmap auth.redcorp.net (203.0.113.20)
+    443/tcp  https  nginx 1.18 · /login?id=  → injectable parameter
+$ sqlmap -u http://203.0.113.20/login?id=1
+✓ SQLi Breaker → 203.0.113.20  -4 BW
+IDS 203.0.113.10 → 10.0.0.10:25  phish · PHISH
+$ iptables -A INPUT -s 203.0.113.10 -j DROP
+✓ Firewall Turret → DROP 203.0.113.10  -4 BW
+$ rootkit 203.0.113.5
+✗ 203.0.113.5 filtered. The core is only reachable through a compromised host.
 ```
 
 | Command | What it does |
 |---|---|
-| `nmap -sV <lane>` | Send scout drones. Reveals hidden (`???`) enemy tower weaknesses. |
-| `phish` · `sqlmap` · `rootkit` `<lane>` | Attack units. Hitting the matching weakness deals **1.75× damage**. |
-| `edr <lane>` · `iptables -A INPUT -j DROP <lane>` | Defensive units that hold a lane against incoming attackers. |
-| `cve-2026 <lane\|core\|incoming-lane>` | A zero-day strike: hit a lane, the enemy Mainframe, or units pushing at you. |
-| `sys-patch --hotfix <lane>` | Repair a damaged tower. |
-| `patch <left\|right\|core> --accept <type>` | Pick the **one** weakness a tower keeps. Choose based on what Red is fielding. |
-| `status` · `help` · `man <cmd>` · `ai <question>` · `clear` | Situational awareness, docs and the AI helper. |
+| `nmap -sn <cidr>` · `hosts` | Discover hosts. Free. |
+| `nmap -sV <ip>` | Send scout drones. When they reach a host, they report its weak service (`443/tcp` injectable, `25/tcp` no DMARC, `22/tcp` old kernel). |
+| `sqlmap -u <ip>` · `phish <ip>` · `rootkit <ip>` | Attack a host. Matching its weakness deals **1.75× damage**. |
+| `iptables -A INPUT -s <attacker-ip> -j DROP` | Copy a source IP from the IDS and block it: a turret guards that path. |
+| `edr <your-ip>` · `sys-patch --hotfix <your-ip>` | Put an EDR sentinel on your host, or heal and shield it. |
+| `cve-2026 <ip>` | Zero-day: hit a Red host, or aim at your own host to wipe the intruders on it. |
+| `patch <your-ip> --accept <type>` | Choose the **one** weakness a host keeps. Keep the one Red isn't using. |
+| `status` · `man <cmd>` · `ai <question>` | Host health, real-world docs, and the AI helper. |
 
-**The skills it trains:** reconnaissance before committing, matching an exploit to a weakness, reading attack evidence in the `[IDS]` log, and prioritising patches on a budget. Wrong syntax costs nothing, and the terminal explains what you got wrong. `Tab` autocompletes.
+Targets accept an IP, a hostname (`auth.redcorp.net`) or a URL. Click any tower to fill in its address, and `Tab` completes IPs.
+
+**Network segmentation:** Red's core (`203.0.113.5`) is filtered until one of its outer hosts falls. Then you pivot through the compromised host, just as a real attacker moves laterally.
+
+**The skills it trains:** host discovery and service fingerprinting, matching an exploit to a weakness, reading attack evidence (source → destination:port) in the IDS, blocking by source address, lateral movement, and prioritising patches on a budget. Wrong syntax costs nothing, and the terminal explains what you got wrong. `Tab` autocompletes.
 
 Scripted incidents hit **at the same moment for every player** (a CVE at 0:40, another at 1:35, a bandwidth surge at 2:20), so results stay comparable across participants.
 
@@ -110,7 +121,8 @@ flowchart LR
         H --> HUD["HUD · Lobby · Post-match"]
     end
     subgraph Engine["lib/arena (pure TypeScript, no React, no DOM)"]
-        I["terminal.ts<br/>command interpreter"] --> S["simulation.ts<br/>stepArena(state, dt)"]
+        I["terminal.ts<br/>command interpreter"] --> N["network.ts<br/>hosts · routing · nmap"]
+        I --> S["simulation.ts<br/>stepArena(state, dt)"]
         S --> C["combat · patching<br/>incidents · cooldowns"]
         S --> AI["ai-tactics · ai-helper<br/>Red AI, Pip, The Boss"]
         S --> TL["telemetry.ts<br/>CSV / JSON export"]
@@ -127,8 +139,9 @@ flowchart LR
 
 - **The game is a pure function of its state.** `lib/arena` has no React and no DOM. `stepArena(state, dt)` advances the world, and `runCommand(state, text)` interprets a typed line. That is why the engine is fast to unit-test and was easy to port to Flutter.
 - **Zero image or audio assets.** Every tower, unit, river and explosion is drawn procedurally on a `<canvas>` with a small draw kit (flat fills, ink outlines, hard offset shadows; no gradients, glow or blur). Sound effects are synthesized live with the Web Audio API. The whole game ships as static HTML/JS.
-- **A real command parser, not string matching.** Commands have usage specs, lane and target validation, cost and cooldown checks, and helpful errors. Mistyped commands are counted as telemetry instead of being punished.
-- **One ruleset, two clients.** [`mobile/`](mobile) is a Flutter + Flame port with the same commands, weaknesses and patch logic, with its own view-model tests.
+- **A real command parser, not string matching.** Commands have usage specs, flag checks (`-sV`, `-u`, `-A INPUT … -j DROP`), target resolution by IP, hostname or URL, routing rules (the core is filtered until you pivot), cost and cooldown checks, and helpful errors. Mistyped commands are counted as telemetry instead of being punished.
+- **A believable network built on safe addresses.** Red lives in `203.0.113.0/24` (TEST-NET-3, reserved for documentation), so it looks real but can never point at a real machine.
+- **Two clients.** [`mobile/`](mobile) is a Flutter + Flame port of the arena (still on the v1 lane-based syntax) with its own view-model tests.
 - **Strict TypeScript, no runtime dependencies beyond React and Next.js.**
 
 | | |
@@ -150,7 +163,7 @@ npm run dev          # http://localhost:3000
 ```
 
 ```bash
-npm test             # engine tests (combat, commands, incidents, telemetry)
+npm test             # engine tests: commands, networking, combat, incidents, telemetry
 npm run typecheck
 npm run build
 ```
