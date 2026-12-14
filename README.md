@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://cyberclash.vercel.app"><img src=".github/assets/banner.svg" alt="Cyber Clash: type real security commands, scan weaknesses, patch towers, smash the Mainframe" width="100%"></a>
+  <a href="https://cyberclash-game.vercel.app"><img src=".github/assets/banner.svg" alt="Cyber Clash: type real security commands, scan weaknesses, patch towers, smash the Mainframe" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://cyberclash.vercel.app"><img alt="Play now" src="https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-cyberclash.vercel.app-6fbf73?style=for-the-badge&labelColor=12141b"></a>
+  <a href="https://cyberclash-game.vercel.app"><img alt="Play now" src="https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-cyberclash--game.vercel.app-6fbf73?style=for-the-badge&labelColor=12141b"></a>
 </p>
 
 <p align="center">
@@ -97,7 +97,7 @@ These map to points on Parasuraman, Sheridan & Wickens' *levels of automation* m
 
 The AI helper and coach are **deterministic and rule-based on purpose**. An LLM would add latency, run-to-run variance and the occasional hallucination, all of which would contaminate a between-subjects study. Every participant in the same state gets the same advice, instantly.
 
-Each match logs `scans`, `patches`, `mistakes`, `threatsCounteredPerMin`, `cmdsTyped`, `cmdErrors`, `aiQueries`, `manLookups`, `coachInterventions`, `helperFollows`, crowns and tower integrity, and exports them as CSV or JSON. A separate pre/post knowledge quiz and survey flow lives at [`/study`](https://cyberclash.vercel.app/study).
+Each match logs `scans`, `patches`, `mistakes`, `threatsCounteredPerMin`, `cmdsTyped`, `cmdErrors`, `aiQueries`, `manLookups`, `coachInterventions`, `helperFollows`, crowns and tower integrity, and exports them as CSV or JSON. A separate pre/post knowledge quiz and survey flow lives at [`/study`](https://cyberclash-game.vercel.app/study).
 
 📄 Full write-ups: [game design review](docs/game-design-review.md) · [study protocol](docs/study-protocol.md) · [arena rules](docs/arena.md)
 
