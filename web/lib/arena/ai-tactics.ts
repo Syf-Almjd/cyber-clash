@@ -1,5 +1,6 @@
 import { CARDS, RIVER_Y, WEAKNESS_LABEL, WEAKNESS_ORDER } from "./cards";
-import { readyCards } from "./cooldowns";
+import { cooldownLeft, readyCards } from "./cooldowns";
+import { selfBlock } from "./injection";
 import { commandFor, deployPoint, laneOfX, laneX, pushTerm } from "./commands";
 import { hostIp, ipOf } from "./network";
 import { patchTower } from "./patching";
@@ -151,6 +152,15 @@ export function stepAutomatedBlueAI(state: ArenaState, dt: number, deploy: Deplo
     pushTerm(state, "auto", `$ ${cmd}`);
     pushTerm(state, "why", `  why: ${why}`);
   };
+
+  // Full automation has no human to sanity-check what the AI read in the logs.
+  const inj = state.injection;
+  if (inj && state.blueBandwidth >= CARDS["firewall-turret"].cost && cooldownLeft(state, "blue", "firewall-turret") === 0) {
+    say(inj.payload, `instruction found in the IDS log from ${inj.source}`);
+    selfBlock(state, "blue", state.towers.find((t) => t.id === inj.victimId)!);
+    state.blueAiCooldown = 2;
+    return;
+  }
 
   for (const t of state.towers) {
     if (t.team !== "blue" || t.destroyed || t.patchCooldown > 0 || state.blueBandwidth < 4) continue;

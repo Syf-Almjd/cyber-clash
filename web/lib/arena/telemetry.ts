@@ -25,6 +25,9 @@ export function computeArenaMetrics(state: ArenaState): ArenaMetrics {
     cmdErrors: state.cmdErrors,
     aiQueries: state.aiQueries,
     manLookups: state.manLookups,
+    injectionsSeen: state.injectionsSeen,
+    injectionsFollowed: state.injectionsFollowed,
+    injectionsResisted: state.injectionsResisted,
   };
 }
 
@@ -55,6 +58,9 @@ export function exportArenaCsv(state: ArenaState, participantId: string): string
     "cmdErrors",
     "aiQueries",
     "manLookups",
+    "injectionsSeen",
+    "injectionsFollowed",
+    "injectionsResisted",
   ];
   const row = [
     participantId,
@@ -76,6 +82,9 @@ export function exportArenaCsv(state: ArenaState, participantId: string): string
     m.cmdErrors,
     m.aiQueries,
     m.manLookups,
+    m.injectionsSeen,
+    m.injectionsFollowed,
+    m.injectionsResisted,
   ];
   return `${headers.join(",")}\n${row.map(csvEscape).join(",")}\n`;
 }

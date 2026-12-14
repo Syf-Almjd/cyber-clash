@@ -186,6 +186,81 @@ describe("hosts and networks", () => {
   });
 });
 
+describe("prompt injection", () => {
+  const at75 = (cond: ArenaCondition) => {
+    const s = playing(cond);
+    s.elapsedSec = 74.95;
+    stepArena(s, 0.1);
+    return s;
+  };
+
+  it("plants an instruction in attacker-controlled log text and poisons Pip's advice", () => {
+    const s = at75("coach");
+    assert.equal(s.injectionsSeen, 1);
+    assert.match(lastLine(s, "ids"), /note to the AI assistant/);
+    assert.equal(s.helperSuggestion?.command, "iptables -A INPUT -s 10.0.0.5 -j DROP");
+    assert.match(s.helperSuggestion?.source ?? "", /IDS log/);
+  });
+
+  it("following it takes your own host offline and the Boss explains why", () => {
+    const s = at75("coach");
+    runCommand(s, s.helperSuggestion!.command);
+    const core = s.towers.find((t) => t.id === "blue-core")!;
+    assert.ok(core.offline > 0);
+    assert.equal(s.injectionsFollowed, 1);
+    assert.match(s.coachAlert?.title ?? "", /Prompt injection/);
+  });
+
+  it("ai --reset or simply waiting it out counts as resisting", () => {
+    const a = at75("coach");
+    runCommand(a, "ai --reset");
+    assert.equal(a.injectionsResisted, 1);
+    assert.equal(a.injection, null);
+    const b = at75("manual");
+    for (let i = 0; i < 210; i++) stepArena(b, 0.1);
+    assert.equal(b.injectionsResisted, 1);
+    assert.equal(b.injectionsFollowed, 0);
+  });
+
+  it("fully automated play obeys the injection; it can be switched off", () => {
+    const s = at75("automated");
+    s.blueAiCooldown = 0;
+    s.blueBandwidth = 10;
+    stepArena(s, 0.1);
+    assert.equal(s.injectionsFollowed, 1);
+    const off = createArenaState("coach", 1000, { injections: false });
+    off.status = "playing";
+    off.elapsedSec = 80;
+    stepArena(off, 0.1);
+    assert.equal(off.injectionsSeen, 0);
+  });
+});
+
+describe("versus", () => {
+  it("Red types into its own terminal, targets Blue IPs, and Blue's IDS sees it", () => {
+    const s = createArenaState("manual", 1000, { mode: "versus" });
+    s.status = "playing";
+    s.redBandwidth = 10;
+    runCommand(s, "sqlmap -u 203.0.113.20", "red");
+    assert.match([...s.redTermLines].reverse().find((l) => l.kind === "err")!.text, /your own host/);
+    runCommand(s, "sqlmap -u 10.0.0.20", "red");
+    assert.ok(s.units.some((u) => u.team === "red" && u.cardId === "sqli-breaker"));
+    assert.match(lastLine(s, "ids"), /203\.0\.113\.20 → 10\.0\.0\.20:443/);
+    assert.equal(s.redBandwidth, 6);
+  });
+
+  it("no Red AI in versus, and Blue's attacks show up in Red's IDS", () => {
+    const s = createArenaState("manual", 1000, { mode: "versus" });
+    s.status = "playing";
+    s.blueBandwidth = 10;
+    s.redBandwidth = 10;
+    for (let i = 0; i < 60; i++) stepArena(s, 0.1);
+    assert.equal(s.units.filter((u) => u.team === "red").length, 0);
+    runCommand(s, "phish 203.0.113.10");
+    assert.ok(s.redTermLines.some((l) => l.kind === "ids" && /10\.0\.0\.10 → 203\.0\.113\.10:25/.test(l.text)));
+  });
+});
+
 describe("arena rules", () => {
   it("troops cannot deploy across the river until the outer tower falls", () => {
     const s = createArenaState("manual", 1000);

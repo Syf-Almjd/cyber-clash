@@ -1,7 +1,7 @@
 import { HOSTS } from "./network";
 import { WEAKNESS_COLOR, WEAKNESS_LABEL } from "./cards";
 import { type Ctx, INK, TAU, TEAM, ellipse, fillStroke, hpBar } from "./draw-kit";
-import type { Tower } from "./types";
+import type { Team, Tower } from "./types";
 
 function rubble(ctx: Ctx, t: Tower, time: number) {
   const r = t.radius;
@@ -22,8 +22,8 @@ function rubble(ctx: Ctx, t: Tower, time: number) {
   }
 }
 
-function badge(ctx: Ctx, t: Tower, cx: number, cy: number) {
-  const known = t.team === "blue" || t.weaknessKnown;
+function badge(ctx: Ctx, t: Tower, cx: number, cy: number, viewer: Team) {
+  const known = t.team === viewer || t.weaknessKnown;
   const w = 46;
   ctx.save();
   ctx.globalAlpha = t.patchCooldown > 0 ? 0.55 : 1;
@@ -39,7 +39,7 @@ function badge(ctx: Ctx, t: Tower, cx: number, cy: number) {
   ctx.textBaseline = "alphabetic";
 }
 
-export function drawTower(ctx: Ctx, t: Tower, time: number) {
+export function drawTower(ctx: Ctx, t: Tower, time: number, viewer: Team = "blue") {
   if (t.destroyed) {
     rubble(ctx, t, time);
     return ipTag(ctx, t, t.y + t.radius * 1.0 + 18, "");
@@ -110,7 +110,20 @@ export function drawTower(ctx: Ctx, t: Tower, time: number) {
     ctx.fill();
   }
 
-  badge(ctx, t, t.x, y0 + h * 0.5);
+  badge(ctx, t, t.x, y0 + h * 0.5, viewer);
+  if (t.offline > 0) {
+    ctx.fillStyle = "rgba(18, 20, 27, 0.6)";
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, w, h, 5);
+    ctx.fill();
+    ctx.font = "900 11px ui-rounded, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.beginPath();
+    ctx.roundRect(t.x - 30, y0 + h * 0.5 - 30, 60, 18, 4);
+    fillStroke(ctx, "#6b7180", 2);
+    ctx.fillStyle = "#fff";
+    ctx.fillText("OFFLINE", t.x, y0 + h * 0.5 - 17);
+  }
   if (t.patchCooldown > 0) {
     ctx.fillStyle = INK;
     ctx.fillRect(t.x - 23, y0 + h * 0.5 + 11, 46, 5);

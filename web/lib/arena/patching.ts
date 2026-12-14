@@ -16,7 +16,7 @@ export function patchTower(state: ArenaState, towerId: string, team: Team, accep
   const old = t.weakness;
   t.weakness = accept;
   t.patchCooldown = PATCH_COOLDOWN;
-  if (team === "red") t.weaknessKnown = false;
+  t.weaknessKnown = false;
 
   state.spellEffects.push({ id: `patch-${state.nextEntityId++}`, team, x: t.x, y: t.y, radius: 62, color: "#6fbf73", ttl: 0.6, maxTtl: 0.6, label: "", kind: "ring" });
   state.floatingTexts.push({ x: t.x, y: t.y - t.radius * 3, text: `PATCHED > ${WEAKNESS_LABEL[accept]}`, color: "#9be28f", ttl: 1.2 });

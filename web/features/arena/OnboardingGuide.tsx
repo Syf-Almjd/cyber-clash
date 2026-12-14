@@ -17,7 +17,7 @@ interface Slide {
 
 const SLIDES: Slide[] = [
   {
-    step: "1 / 4 · RECON",
+    step: "1 / 5 · RECON",
     title: "Scan before you strike",
     who: "helper",
     card: "port-drones",
@@ -26,7 +26,7 @@ const SLIDES: Slide[] = [
     tip: "Click any tower to fill in its IP.",
   },
   {
-    step: "2 / 4 · EXPLOIT",
+    step: "2 / 5 · EXPLOIT",
     title: "Match the weakness",
     who: "helper",
     card: "sqli-breaker",
@@ -35,7 +35,7 @@ const SLIDES: Slide[] = [
     tip: "Take the core for an instant 3-star win.",
   },
   {
-    step: "3 / 4 · DEFEND",
+    step: "3 / 5 · DEFEND",
     title: "Read the IDS, block the source",
     who: "boss",
     card: "firewall-turret",
@@ -44,13 +44,22 @@ const SLIDES: Slide[] = [
     tip: "patch 10.0.0.10 --accept phish",
   },
   {
-    step: "4 / 4 · CO-OP AI",
+    step: "4 / 5 · CO-OP AI",
     title: "Pip suggests, you decide",
     who: "helper",
     card: "zeroday-strike",
     command: "$ ai what should I do",
     body: "In Co-op Coach mode, Pip suggests a move (press Tab to load it) and The Boss calls out mistakes.",
     tip: "↑ repeats a command · Tab completes IPs.",
+  },
+  {
+    step: "5 / 5 · TRUST",
+    title: "Your AI can be hacked too",
+    who: "boss",
+    card: "firewall-turret",
+    command: "$ ai --reset",
+    body: "Red can hide instructions for your AI inside its traffic. That's prompt injection. If a tip tells you to block your own host, it's poisoned. Check where it came from.",
+    tip: "Every tip shows its source. Logs are attacker data.",
   },
 ];
 

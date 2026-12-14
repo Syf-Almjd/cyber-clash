@@ -45,13 +45,14 @@ function IconBtn({ label, onClick, children, danger, className = "" }: { label: 
 }
 
 export function TopBar({ hud, muted, onPause, onMute, onExit }: { hud: HudSnapshot; muted: boolean; onPause: () => void; onMute: () => void; onExit: () => void }) {
-  const bw = hud.blueBandwidth;
+  const bw = hud.bandwidth;
+  const you = (team: "blue" | "red") => (hud.role !== "solo" && hud.team === team ? <span className="cc-you">YOU</span> : null);
   const hot = hud.doubleElixir;
   return (
     <header className="cc-topbar">
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <span className="cc-team" style={{ color: C.blue }}>BLUE <Stars n={hud.blueCrowns} color={C.blue} /></span>
-        <span className="cc-team" style={{ color: C.red }}><Stars n={hud.redCrowns} color={C.red} /> RED</span>
+        <span className="cc-team" style={{ color: C.blue }}>{you("blue")}BLUE <Stars n={hud.blueCrowns} color={C.blue} /></span>
+        <span className="cc-team" style={{ color: C.red }}><Stars n={hud.redCrowns} color={C.red} /> RED{you("red")}</span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
@@ -84,12 +85,12 @@ export function CommandChips({ hud, onPick }: { hud: HudSnapshot; onPick: (name:
     <div className="cc-chips">
       {hud.chips.map((c) => {
         const cooling = c.left > 0;
-        const poor = hud.blueBandwidth < c.cost;
+        const poor = hud.bandwidth < c.cost;
         return (
           <button
             key={c.id}
             type="button"
-            disabled={hud.condition === "automated"}
+            disabled={hud.condition === "automated" && hud.role === "solo"}
             onClick={() => onPick(c.name)}
             className="cc-chip"
             title={`${c.name} · ${c.cost} BW`}
@@ -155,9 +156,9 @@ export function TerminalPanel({
     if (el) el.scrollTop = el.scrollHeight;
   }, [last]);
 
-  const auto = hud.condition === "automated";
-  const coach = hud.condition === "coach";
-  const ghost = hud.condition === "manual" ? null : (hud.aiGhost ?? hud.helperSuggestion?.command ?? null);
+  const auto = hud.condition === "automated" && hud.role === "solo";
+  const coach = hud.condition === "coach" && hud.team === "blue";
+  const ghost = hud.condition === "manual" || hud.team === "red" ? null : (hud.aiGhost ?? hud.helperSuggestion?.command ?? null);
   const placeholder = auto ? "AI is typing…" : ghost ? ghost : "type a command, or 'hosts'";
   const alert = coach ? hud.coachAlert : null;
   const tip = coach ? hud.helperSuggestion : null;
@@ -168,8 +169,8 @@ export function TerminalPanel({
         <span style={{ display: "flex", gap: 6 }}>
           <i style={{ background: C.red }} /><i style={{ background: C.yellow }} /><i style={{ background: C.green }} />
         </span>
-        <span style={{ fontFamily: MONO, fontSize: 12, color: C.dim }}>blue@soc-jumpbox</span>
-        <span className="cc-mode">{auto ? "AUTO AI" : coach ? "CO-OP COACH" : "MANUAL"}</span>
+        <span style={{ fontFamily: MONO, fontSize: 12, color: C.dim }}>{hud.team === "red" ? "red@c2-server" : "blue@soc-jumpbox"}</span>
+        <span className="cc-mode">{hud.mode === "versus" ? (hud.random ? "VS PLAYER" : "VS FRIEND") : hud.mode === "coop" ? "CO-OP · FRIEND" : auto ? "AUTO AI" : coach ? "CO-OP COACH" : "MANUAL"}</span>
       </div>
 
       <div ref={logRef} className="cc-term-log">
@@ -191,6 +192,7 @@ export function TerminalPanel({
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="cc-callout-text">{tip.reason}</div>
             <code style={{ fontFamily: MONO, fontSize: 12.5, color: C.yellow }}>{tip.command}</code>
+            <div style={{ fontSize: 10.5, color: C.dim, marginTop: 2 }}>source: {tip.source ?? "board state"}</div>
           </div>
           <kbd className="cc-kbd">Tab</kbd>
         </div>

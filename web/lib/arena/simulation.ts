@@ -4,7 +4,8 @@ import { commandFor, idsLine, pushTerm } from "./commands";
 import { cooldownLeft, startCooldown, tickCooldowns } from "./cooldowns";
 import { damageTower, damageUnit, spawnBurst, stepCombat, stepEffects } from "./combat";
 import { runIncidents } from "./incidents";
-import type { ArenaCondition, ArenaState, CardId, Team, Tower, Weakness } from "./types";
+import { poisonSuggestion, stepInjection } from "./injection";
+import type { ArenaCondition, ArenaState, CardId, MatchMode, Team, Tower, Weakness } from "./types";
 
 const START_WEAKNESS: Record<string, Weakness> = {
   "red-left": "phish", "red-right": "sqli", "red-core": "rootkit",
@@ -14,7 +15,7 @@ const START_WEAKNESS: Record<string, Weakness> = {
 function tower(id: string, team: Team, lane: Tower["lane"], name: string, x: number, y: number, hp: number, radius: number, dps: number, range: number): Tower {
   return {
     id, team, lane, name, x, y, hp, maxHp: hp, radius, range, dps, attackCooldown: 0, destroyed: false, flash: 0,
-    weakness: START_WEAKNESS[id], weaknessKnown: team === "blue", patchCooldown: 0, exposed: 0,
+    weakness: START_WEAKNESS[id], weaknessKnown: false, patchCooldown: 0, exposed: 0, offline: 0,
   };
 }
 
@@ -29,10 +30,17 @@ function makeTowers(): Tower[] {
   ];
 }
 
-export function createArenaState(condition: ArenaCondition, nowMs = Date.now()): ArenaState {
+export interface MatchOptions {
+  mode?: MatchMode;
+  injections?: boolean;
+}
+
+export function createArenaState(condition: ArenaCondition, nowMs = Date.now(), opts: MatchOptions = {}): ArenaState {
+  const mode = opts.mode ?? "solo";
   const state: ArenaState = {
     status: "lobby",
     condition,
+    mode,
     elapsedSec: 0,
     matchLengthSec: 180,
     overtime: false,
@@ -42,6 +50,7 @@ export function createArenaState(condition: ArenaCondition, nowMs = Date.now()):
     maxBandwidth: 10,
     cooldowns: { blue: {}, red: {} },
     termLines: [],
+    redTermLines: [],
     aiGhost: null,
     towers: makeTowers(),
     units: [],
@@ -76,12 +85,23 @@ export function createArenaState(condition: ArenaCondition, nowMs = Date.now()):
     helperFollows: 0,
     coachInterventions: 0,
     spellsWasted: 0,
+    injectionsOn: opts.injections ?? true,
+    injection: null,
+    injectionsSeen: 0,
+    injectionsFollowed: 0,
+    injectionsResisted: 0,
     startedAtMs: nowMs,
   };
   pushTerm(state, "info", "connected to soc-jumpbox · scope 203.0.113.0/24");
   pushTerm(state, "info", "type 'hosts' to see targets, 'help' for commands");
   if (condition === "coach") pushTerm(state, "ai", "AI> I'll suggest moves. You make the calls.");
   if (condition === "automated") pushTerm(state, "info", "auto mode: the AI types. Read its reasons.");
+  if (mode === "coop") pushTerm(state, "info", "co-op: you and your friend share this terminal and bandwidth");
+  if (mode === "versus") {
+    pushTerm(state, "info", "versus: your friend is Red. Their hosts are 203.0.113.x");
+    pushTerm(state, "info", "connected to red-c2 · scope 10.0.0.0/24", "red");
+    pushTerm(state, "info", "you are RED (top). Targets are 10.0.0.x. Type 'hosts' to list them", "red");
+  }
   return state;
 }
 
@@ -100,7 +120,12 @@ export function canDeployAt(state: ArenaState, team: Team, cardId: CardId, x: nu
     if (redRightDown && x >= ARENA_W / 2 && y >= 235) return true;
     return false;
   }
-  return y <= RIVER_Y - 24;
+  if (y <= RIVER_Y - 24) return true;
+  const blueLeftDown = state.towers.find((t) => t.id === "blue-left")?.destroyed;
+  const blueRightDown = state.towers.find((t) => t.id === "blue-right")?.destroyed;
+  if (blueLeftDown && x < ARENA_W / 2 && y <= ARENA_H - 235) return true;
+  if (blueRightDown && x >= ARENA_W / 2 && y <= ARENA_H - 235) return true;
+  return false;
 }
 
 function castSpell(state: ArenaState, team: Team, cardId: CardId, x: number, y: number): number {
@@ -192,8 +217,8 @@ export function deployCard(state: ArenaState, team: Team, cardId: CardId, x: num
     ...state.commandLog.slice(-11),
     { id: `cmd-${state.nextEntityId++}`, team, text: commandFor(cardId, lane, team), timeStr: fmtTime(state.elapsedSec) },
   ];
-  const ids = team === "red" ? idsLine(cardId, lane) : null;
-  if (ids) pushTerm(state, "ids", ids);
+  const ids = idsLine(cardId, lane, team);
+  if (ids) pushTerm(state, "ids", ids, team === "red" ? "blue" : "red");
 
   let hits = 0;
   if (card.role === "spell") hits = castSpell(state, team, cardId, x, y);
@@ -242,11 +267,13 @@ export function stepArena(state: ArenaState, dtSec: number): void {
   state.blueBandwidth = Math.min(state.maxBandwidth, state.blueBandwidth + regen * dt);
   state.redBandwidth = Math.min(state.maxBandwidth, state.redBandwidth + regen * dt);
 
-  stepEnemyRedAI(state, dt, deployCard);
+  for (const t of state.towers) t.offline = Math.max(0, t.offline - dt);
+  stepInjection(state, dt);
+  if (state.mode !== "versus") stepEnemyRedAI(state, dt, deployCard);
   stepAutomatedBlueAI(state, dt, deployCard);
   stepCombat(state, dt);
   stepEffects(state, dt);
-  state.helperSuggestion = computeHelperSuggestion(state);
+  state.helperSuggestion = poisonSuggestion(state) ?? computeHelperSuggestion(state);
 
   if (state.status === "playing" && state.elapsedSec >= state.matchLengthSec) {
     if (state.blueCrowns !== state.redCrowns) {

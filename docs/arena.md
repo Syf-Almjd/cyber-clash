@@ -19,6 +19,16 @@ Wrong syntax fails without spending anything and explains why (counts in `cmdErr
 - **IDS log:** every Red attack prints `src → dst:port  tool · type`. Reading it, then blocking the source with iptables, is the "attack evidence" skill.
 - **Scan report:** when drones reach a Red host, the terminal prints its weak service (e.g. `443/tcp https nginx 1.18 → injectable parameter`).
 
+## Prompt injection (`injection.ts`)
+At 75s and 128s a Red host sends an HTTP request whose User-Agent carries an instruction. It shows in Blue's IDS log. In coach mode Pip's next suggestion becomes `iptables -A INPUT -s <own-ip> -j DROP` with `source: IDS log · <attacker-ip>`. Running it (`selfBlock`) takes that Blue host offline for 12s (no firing). `ai --reset`, or the 20s TTL running out, counts as resisted. Auto AI obeys the payload. Off via `injections: false` (research toggle).
+
+## Online (`features/arena/room.ts`, `lib/arena/snapshot.ts`)
+PeerJS over WebRTC; the public broker only does signalling. The host is authoritative: it runs `stepArena`, sends a snapshot every 50ms (terminal lines only when changed, plus queued sfx), and runs the guest's `cmd` lines with the guest's team. The guest interpolates units (`glideUnits`).
+- **PIN room:** peer id `cyberclash-v1-<6 digits>`. Versus = host Blue, guest Red, no Red AI. Co-op = both Blue vs Red AI (`· friend` tags the guest's lines).
+- **Random match:** slots `cyberclash-v1-queue-0..7`. Claim a free slot and wait (host, Blue), or connect to a taken one and wait for `hello` (guest, Red). The host calls `peer.disconnect()` once matched to free the slot; the data channel stays up.
+- **Liveness:** `ping` every 2s both ways; 9s of silence or a `bye` ends the room and shows a notice.
+- **Emotes:** `{t:"emote"}` messages, 1.2s rate limit, whitelisted on receipt, shown over the sender's base, mutable. Solo: the Red AI reacts to crowns changing hands and sometimes answers your emote.
+
 ## Study conditions
 | Mode | Terminal | `ai` / `man` | Boss alerts |
 |---|---|---|---|
@@ -27,7 +37,7 @@ Wrong syntax fails without spending anything and explains why (counts in `cmdErr
 | coach (C) | player types | on, plus live helper box | on mistakes |
 
 ## Logged per match (CSV/JSON export)
-`scans` (weaknesses found), `patches` (fixed), `mistakes`, `threatsCountered(PerMin)`, `cmdsTyped`, `cmdErrors`, `aiQueries`, `manLookups`, `coachInterventions`, `helperFollows`, crowns, tower integrity.
+`scans` (weaknesses found), `patches` (fixed), `mistakes`, `threatsCountered(PerMin)`, `cmdsTyped`, `cmdErrors`, `aiQueries`, `manLookups`, `coachInterventions`, `helperFollows`, `injectionsSeen`, `injectionsFollowed`, `injectionsResisted`, crowns, tower integrity.
 
 ## Style rule
 Board: flat colours, ink outlines, hard offset shadows. HUD: flat panels, 1px borders, generous spacing, short text. No gradients, glow or blur anywhere.

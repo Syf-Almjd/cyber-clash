@@ -23,12 +23,11 @@ export function spawnBurst(state: ArenaState, x: number, y: number, color: strin
 function revealTower(state: ArenaState, tower: Tower): void {
   if (tower.weaknessKnown) return;
   tower.weaknessKnown = true;
-  if (tower.team === "red") {
-    state.scans += 1;
-    const [head, row] = scanReport(tower);
-    pushTerm(state, "scan", head);
-    pushTerm(state, "scan", row);
-  }
+  const by = tower.team === "red" ? "blue" : "red";
+  if (by === "blue") state.scans += 1;
+  const [head, row] = scanReport(tower);
+  pushTerm(state, "scan", head, by);
+  pushTerm(state, "scan", row, by);
   state.floatingTexts.push({ x: tower.x, y: tower.y - tower.radius * 3, text: `SCANNED: ${WEAKNESS_LABEL[tower.weakness]}`, color: "#9cc7ef", ttl: 1.4 });
   state.spellEffects.push({ id: `scan-${state.nextEntityId++}`, team: "blue", x: tower.x, y: tower.y, radius: 74, color: "#4fb3d9", ttl: 0.65, maxTtl: 0.65, label: "", kind: "ring" });
   state.pendingSfx.push("scan");
@@ -36,7 +35,7 @@ function revealTower(state: ArenaState, tower: Tower): void {
 
 function scanNearbyTowers(state: ArenaState, u: Unit): void {
   for (const t of state.towers) {
-    if (t.team === "red" && !t.destroyed && !t.weaknessKnown && Math.hypot(t.x - u.x, t.y - u.y) < 150) revealTower(state, t);
+    if (t.team !== u.team && !t.destroyed && !t.weaknessKnown && Math.hypot(t.x - u.x, t.y - u.y) < 150) revealTower(state, t);
   }
 }
 
@@ -175,7 +174,7 @@ export function stepCombat(state: ArenaState, dt: number): void {
     if (u.hp <= 0) continue;
     u.animT += dt;
     u.flash = Math.max(0, u.flash - dt);
-    if (u.team === "blue" && u.cardId === "port-drones") scanNearbyTowers(state, u);
+    if (u.cardId === "port-drones") scanNearbyTowers(state, u);
     if (u.isBuilding) {
       u.lifeRemaining -= dt;
       if (u.lifeRemaining <= 0) {
@@ -231,7 +230,7 @@ export function stepCombat(state: ArenaState, dt: number): void {
   separate(state, dt);
 
   for (const t of state.towers) {
-    if (t.destroyed) continue;
+    if (t.destroyed || t.offline > 0) continue;
     t.attackCooldown = Math.max(0, t.attackCooldown - dt);
     if (t.attackCooldown > 0) continue;
     let target: Unit | null = null;

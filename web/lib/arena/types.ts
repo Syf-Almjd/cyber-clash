@@ -3,6 +3,7 @@ export type Lane = "left" | "right";
 export type Weakness = "sqli" | "phish" | "rootkit";
 export type ArenaCondition = "manual" | "automated" | "coach";
 export type MatchStatus = "lobby" | "playing" | "paused" | "ended";
+export type MatchMode = "solo" | "coop" | "versus";
 
 export type CardId =
   | "port-drones"
@@ -55,9 +56,12 @@ export interface Tower {
   destroyed: boolean;
   flash: number;
   weakness: Weakness;
+  /** True once the enemy team has learned this tower's weakness. */
   weaknessKnown: boolean;
   patchCooldown: number;
   exposed: number;
+  /** Seconds this host is cut off from the network (it stops firing). */
+  offline: number;
 }
 
 export interface Unit {
@@ -151,6 +155,15 @@ export interface HelperSuggestion {
   lane: Lane;
   reason: string;
   command: string;
+  /** Where the advice came from: the board, or text the AI read in a log. */
+  source?: string;
+}
+
+export interface Injection {
+  payload: string;
+  source: string;
+  victimId: string;
+  ttl: number;
 }
 
 export interface CommandLogLine {
@@ -171,6 +184,7 @@ export type SfxEvent = "deploy" | "hit" | "spell" | "towerDown" | "overclock" | 
 export interface ArenaState {
   status: MatchStatus;
   condition: ArenaCondition;
+  mode: MatchMode;
   elapsedSec: number;
   matchLengthSec: number;
   overtime: boolean;
@@ -180,6 +194,7 @@ export interface ArenaState {
   maxBandwidth: number;
   cooldowns: Record<Team, Partial<Record<CardId, number>>>;
   termLines: TermLine[];
+  redTermLines: TermLine[];
   aiGhost: string | null;
   towers: Tower[];
   units: Unit[];
@@ -214,6 +229,11 @@ export interface ArenaState {
   helperFollows: number;
   coachInterventions: number;
   spellsWasted: number;
+  injectionsOn: boolean;
+  injection: Injection | null;
+  injectionsSeen: number;
+  injectionsFollowed: number;
+  injectionsResisted: number;
   startedAtMs: number;
 }
 
@@ -236,5 +256,8 @@ export interface ArenaMetrics {
   cmdErrors: number;
   aiQueries: number;
   manLookups: number;
+  injectionsSeen: number;
+  injectionsFollowed: number;
+  injectionsResisted: number;
 }
 

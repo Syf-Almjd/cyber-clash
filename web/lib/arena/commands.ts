@@ -83,8 +83,11 @@ export function commandFor(cardId: CardId, lane: Lane, team: Team = "blue"): str
   }
 }
 
-export function pushTerm(state: ArenaState, kind: TermLine["kind"], text: string): void {
-  state.termLines = [...state.termLines.slice(-79), { id: `t${state.nextEntityId++}`, kind, text }];
+// Each team has its own terminal. Blue's is the one solo players see.
+export function pushTerm(state: ArenaState, kind: TermLine["kind"], text: string, team: Team = "blue"): void {
+  const line = { id: `t${state.nextEntityId++}`, kind, text };
+  if (team === "blue") state.termLines = [...state.termLines.slice(-79), line];
+  else state.redTermLines = [...state.redTermLines.slice(-79), line];
 }
 
 export function manLines(spec: CmdSpec): string[] {
@@ -102,14 +105,15 @@ const IDS_PORT: Partial<Record<CardId, string>> = {
   "port-drones": "*", "phish-swarm": "25", "sqli-breaker": "443", "rootkit-titan": "22", "zeroday-strike": "8443",
 };
 
-// What Blue's IDS sees when Red attacks. Defensive Red moves are invisible to it.
-export function idsLine(cardId: CardId, lane: Lane): string | null {
+// What the defender's IDS sees when the attacker strikes. Defensive moves are invisible to it.
+export function idsLine(cardId: CardId, lane: Lane, attacker: Team = "red"): string | null {
   const port = IDS_PORT[cardId];
   if (!port) return null;
   const c = CARDS[cardId];
   const sig = c.attackType ? WEAKNESS_LABEL[c.attackType] : cardId === "port-drones" ? "port scan" : "RCE attempt";
   const tool = SPECS.find((s) => s.card === cardId)!.name;
-  return `[IDS] ${hostIp("red", lane)} → ${hostIp("blue", lane)}:${port}  ${tool} · ${sig}`;
+  const defender: Team = attacker === "red" ? "blue" : "red";
+  return `[IDS] ${hostIp(attacker, lane)} → ${hostIp(defender, lane)}:${port}  ${tool} · ${sig}`;
 }
 
 function editDistance(a: string, b: string): number {

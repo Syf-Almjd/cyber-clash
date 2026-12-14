@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-12-15)
+
+- **Prompt injection:** Red hides instructions in an HTTP User-Agent that reaches Blue's IDS log. Pip reads the log and is poisoned into suggesting you firewall your own host. Following it takes the host offline for 12s; `ai --reset` or ignoring it resists. Auto AI falls for it on its own. Three new telemetry metrics, and a research-mode toggle.
+- **Find opponent:** one-click random 1v1 against another real player, through a serverless matchmaking queue.
+- **Play with friends:** 6-digit PIN rooms and `/?join=PIN` invite links. Versus (Blue vs Red) or co-op (both Blue vs the Red AI, shared terminal).
+- **Emotes:** 😂 😡 😭 👍 😎 🤯 GG and *Nice hack!* bubbles over each base, with mute. The Red AI reacts in solo games.
+- **Netcode:** host-authoritative simulation, 20 Hz snapshots with interpolation, forwarded sound effects, heartbeat-based disconnect detection.
+
 ## 1.1.0 (2026-12-15)
 
 - **Real network targets:** every tower is a host with an IP and hostname. Commands target IPs (`sqlmap -u 203.0.113.20`), hostnames or URLs, not lanes.

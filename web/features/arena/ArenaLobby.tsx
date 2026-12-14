@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { CardIcon } from "./CardIcon";
 import { CharacterPortrait } from "./CharacterPortrait";
+import { FriendsPanel, SearchPanel } from "./FriendsPanel";
 import { OnboardingGuide } from "./OnboardingGuide";
 import { C, FONT, MONO } from "./theme";
-import { CARDS, COOLDOWN, DECK_ORDER, SPECS, WEAKNESS_COLOR, WEAKNESS_LABEL, type ArenaCondition } from "./use-arena";
+import { CARDS, COOLDOWN, DECK_ORDER, SPECS, WEAKNESS_COLOR, WEAKNESS_LABEL, type ArenaCondition, type MatchMode, type NetState } from "./use-arena";
 
 const MODES: { id: ArenaCondition; title: string; study: string; desc: string }[] = [
   { id: "coach", title: "Co-op Coach", study: "C", desc: "You type. Pip suggests moves, The Boss calls out mistakes." },
@@ -17,15 +18,32 @@ export function ArenaLobby({
   participantId,
   onParticipantChange,
   onStart,
+  net,
+  onHost,
+  onJoin,
+  onFindMatch,
+  onCancelRoom,
+  injections,
+  onInjections,
 }: {
   participantId: string;
   onParticipantChange: (v: string) => void;
   onStart: (c: ArenaCondition) => void;
+  net: NetState;
+  onHost: (m: MatchMode) => void;
+  onJoin: (pin: string) => void;
+  onFindMatch: () => void;
+  onCancelRoom: () => void;
+  injections: boolean;
+  onInjections: (on: boolean) => void;
 }) {
   const [condition, setCondition] = useState<ArenaCondition>("coach");
   const [showManual, setShowManual] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [research, setResearch] = useState(false);
+  const [friends, setFriends] = useState(false);
+  const searching = net.phase === "searching";
+  const friendsOpen = !searching && (friends || net.phase !== "idle");
 
   return (
     <div className="cc-lobby-backdrop" style={{ fontFamily: FONT }}>
@@ -52,6 +70,15 @@ export function ArenaLobby({
         <button type="button" onClick={() => onStart(condition)} className="cc-play">
           ▶&nbsp; Play
         </button>
+        <div className="cc-online">
+          <button type="button" onClick={onFindMatch} className="cc-friends-btn">
+            <span className="cc-dot" /> Find opponent
+          </button>
+          <button type="button" onClick={() => setFriends(true)} className="cc-friends-btn">
+            Play a friend
+          </button>
+        </div>
+        {net.notice && <p className="cc-toast" role="status">{net.notice}</p>}
 
         <div className="cc-lobby-links">
           <button type="button" onClick={() => setShowGuide(true)}>How to play</button>
@@ -70,7 +97,21 @@ export function ArenaLobby({
             <Link href="/study">Open study flow →</Link>
           </div>
         )}
+        {research && (
+          <div className="cc-research" style={{ borderTop: "none", paddingTop: 0, marginTop: 10 }}>
+            <label className="cc-check">
+              <input type="checkbox" checked={injections} onChange={(e) => onInjections(e.target.checked)} style={{ width: "auto" }} />
+              Prompt-injection incidents
+            </label>
+          </div>
+        )}
       </div>
+
+      {searching && <SearchPanel onCancel={onCancelRoom} />}
+
+      {friendsOpen && (
+        <FriendsPanel net={net} onHost={onHost} onJoin={onJoin} onCancel={onCancelRoom} onClose={() => setFriends(false)} />
+      )}
 
       {showGuide && (
         <OnboardingGuide

@@ -1,5 +1,6 @@
 "use client";
 import { ArenaLobby } from "./ArenaLobby";
+import { EmoteLayer } from "./EmoteLayer";
 import { CommandChips, TerminalPanel, TopBar } from "./BattleHud";
 import { PostMatchModal } from "./PostMatchModal";
 import { C, FONT } from "./theme";
@@ -17,7 +18,18 @@ export function CyberClashArena() {
           height={ARENA_SIZE.h}
           style={{ height: "96dvh", width: "auto", maxWidth: "96vw", aspectRatio: `${ARENA_SIZE.w} / ${ARENA_SIZE.h}`, borderRadius: 14, border: `4px solid ${C.ink}` }}
         />
-        <ArenaLobby participantId={a.participantId} onParticipantChange={a.setParticipantId} onStart={a.startMatch} />
+        <ArenaLobby
+          participantId={a.participantId}
+          onParticipantChange={a.setParticipantId}
+          onStart={a.startMatch}
+          net={a.net}
+          onHost={a.hostRoom}
+          onJoin={a.joinRoom}
+          onFindMatch={a.findMatch}
+          onCancelRoom={a.cancelRoom}
+          injections={a.injections}
+          onInjections={a.setInjections}
+        />
       </main>
     );
   }
@@ -45,6 +57,14 @@ export function CyberClashArena() {
                 borderRadius: 16,
                 border: `3px solid ${C.ink}`,
               }}
+            />
+            <EmoteLayer
+              emotes={a.emotes}
+              onSend={a.sendEmote}
+              onToggleMute={a.toggleEmoteMute}
+              mySide={a.hud.team === "red" ? "top" : "bottom"}
+              theirSide={a.hud.mode === "coop" ? "bottom" : a.hud.team === "red" ? "bottom" : "top"}
+              opponent={a.hud.mode === "coop" ? "Friend" : a.hud.random ? "Opponent" : a.hud.role === "solo" ? "Red AI" : "Friend"}
             />
             {a.hud.status === "paused" && (
               <div className="cc-slam" style={{ position: "absolute", inset: 0, background: "rgba(14, 16, 22, 0.82)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, borderRadius: 12 }}>

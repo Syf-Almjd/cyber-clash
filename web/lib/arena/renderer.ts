@@ -3,7 +3,7 @@ import { type Ctx, INK } from "./draw-kit";
 import { drawAnnounce, drawEffects } from "./effects";
 import { FLYERS, drawUnit } from "./sprites";
 import { drawTower } from "./tower-sprite";
-import type { ArenaState } from "./types";
+import type { ArenaState, Team } from "./types";
 
 const BRIDGES = [LEFT_BRIDGE_X, RIGHT_BRIDGE_X];
 let terrain: HTMLCanvasElement | null = null;
@@ -92,7 +92,7 @@ function drawRiverAndBridges(ctx: Ctx, time: number) {
   }
 }
 
-export function renderArena(ctx: Ctx, state: ArenaState): void {
+export function renderArena(ctx: Ctx, state: ArenaState, viewer: Team = "blue"): void {
   if (!terrain) terrain = buildTerrain();
   const time = state.elapsedSec;
   ctx.save();
@@ -101,7 +101,7 @@ export function renderArena(ctx: Ctx, state: ArenaState): void {
   }
   ctx.drawImage(terrain, 0, 0);
   drawRiverAndBridges(ctx, time);
-  for (const t of [...state.towers].sort((a, b) => a.y - b.y)) drawTower(ctx, t, time);
+  for (const t of [...state.towers].sort((a, b) => a.y - b.y)) drawTower(ctx, t, time, viewer);
   for (const u of state.units.filter((x) => !FLYERS.has(x.cardId)).sort((a, b) => a.y - b.y)) drawUnit(ctx, u);
   for (const u of state.units.filter((x) => FLYERS.has(x.cardId))) drawUnit(ctx, u);
   drawEffects(ctx, state);

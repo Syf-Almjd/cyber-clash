@@ -15,7 +15,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 export function PostMatchModal({ hud, onAgain, onLobby, onDownload }: { hud: HudSnapshot; onAgain: () => void; onLobby: () => void; onDownload: (f: "csv" | "json") => void }) {
   const [details, setDetails] = useState(false);
   const m = hud.metrics;
-  const win = hud.winner === "blue";
+  const win = hud.winner === hud.team;
   const draw = hud.winner === "draw";
   const accent = win ? C.green : draw ? C.yellow : C.red;
   const accuracy = m.cmdsTyped ? Math.round(((m.cmdsTyped - m.cmdErrors) / m.cmdsTyped) * 100) : 100;
