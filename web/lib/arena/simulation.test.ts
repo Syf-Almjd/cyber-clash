@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { CARDS, unitFromCard } from "./cards";
 import { damageTower } from "./combat";
-import { canDeployAt, createArenaState, stepArena } from "./simulation";
+import { canDeployAt, createArenaState, deployCard, stepArena } from "./simulation";
 import { runCommand } from "./terminal";
 import { exportArenaCsv } from "./telemetry";
 import type { ArenaCondition } from "./types";
@@ -18,10 +18,10 @@ const lastLine = (s: ReturnType<typeof playing>, kind: string) => [...s.termLine
 describe("typed commands", () => {
   it("runs a command: spends BW, spawns units, starts a cooldown, blocks a repeat", () => {
     const s = playing("manual");
-    runCommand(s, "nmap -sV left");
+    runCommand(s, "nmap -sV 203.0.113.10");
     assert.equal(s.blueBandwidth, 8);
     assert.equal(s.units.filter((u) => u.team === "blue" && u.cardId === "port-drones").length, 3);
-    runCommand(s, "nmap -sV right");
+    runCommand(s, "nmap -sV auth.redcorp.net");
     assert.equal(s.cmdErrors, 1);
     assert.match(lastLine(s, "err"), /cooling down/);
     assert.equal(s.blueBandwidth, 8);
@@ -29,14 +29,14 @@ describe("typed commands", () => {
 
   it("teaches through errors without spending anything", () => {
     const s = playing("manual");
-    runCommand(s, "nmap left");
+    runCommand(s, "nmap 203.0.113.10");
     assert.match(lastLine(s, "err"), /-sV/);
-    runCommand(s, "nmapp -sV left");
+    runCommand(s, "nmapp -sV 203.0.113.10");
     assert.match(lastLine(s, "err"), /Did you mean 'nmap'/);
-    runCommand(s, "iptables -A INPUT left");
+    runCommand(s, "iptables -A INPUT -s 203.0.113.10");
     assert.match(lastLine(s, "err"), /chain and a target/);
-    runCommand(s, "sqlmap");
-    assert.match(lastLine(s, "err"), /which lane/);
+    runCommand(s, "sqlmap -u");
+    assert.match(lastLine(s, "err"), /no target/);
     assert.equal(s.blueBandwidth, 10);
     assert.equal(s.cmdErrors, 4);
   });
@@ -58,7 +58,7 @@ describe("typed commands", () => {
 
     const auto = playing("automated");
     const before = auto.termLines.length;
-    runCommand(auto, "nmap -sV left");
+    runCommand(auto, "nmap -sV 203.0.113.10");
     assert.equal(auto.termLines.length, before);
   });
 
@@ -99,14 +99,14 @@ describe("weaknesses, scanning, patching, incidents", () => {
 
   it("patch command picks the accepted weakness, costs 2 BW, has a cooldown", () => {
     const s = playing("manual");
-    runCommand(s, "patch left --accept phish");
+    runCommand(s, "patch 10.0.0.10 --accept phish");
     const t = s.towers.find((x) => x.id === "blue-left")!;
     assert.equal(t.weakness, "phish");
     assert.equal(s.blueBandwidth, 8);
     assert.equal(s.patches, 1);
-    runCommand(s, "patch left --accept rootkit");
+    runCommand(s, "patch 10.0.0.10 --accept rootkit");
     assert.match(lastLine(s, "err"), /cooling down/);
-    runCommand(s, "patch right");
+    runCommand(s, "patch 10.0.0.20");
     assert.match(lastLine(s, "err"), /--accept/);
   });
 
@@ -114,7 +114,7 @@ describe("weaknesses, scanning, patching, incidents", () => {
     for (const cond of ["manual", "coach"] as const) {
       const s = playing(cond);
       s.units.push(unitFromCard("phish-swarm", "red", 135, 300, "r1"));
-      runCommand(s, "patch left --accept phish");
+      runCommand(s, "patch gw.blue.lan --accept phish");
       assert.equal(s.mistakes, 1);
       assert.equal(s.coachAlert !== null, cond === "coach");
     }
@@ -128,16 +128,61 @@ describe("weaknesses, scanning, patching, incidents", () => {
     assert.ok(s.towers.find((x) => x.id === "blue-left")!.exposed > 0);
   });
 
-  it("cve-2026 refuses to fire at an empty lane, and can kill the core", () => {
+  it("cve-2026 refuses to fire at an empty host, and can kill the core", () => {
     const s = playing("manual");
-    runCommand(s, "cve-2026 incoming-left");
-    assert.match(lastLine(s, "err"), /no hostile units/);
+    runCommand(s, "cve-2026 10.0.0.10");
+    assert.match(lastLine(s, "err"), /no intruders/);
     assert.equal(s.blueBandwidth, 10);
     const core = s.towers.find((x) => x.id === "red-core")!;
     core.hp = 50;
-    runCommand(s, "cve-2026 core");
+    runCommand(s, "cve-2026 203.0.113.5");
     assert.equal(s.winner, "blue");
     assert.equal(s.status, "ended");
+  });
+});
+
+describe("hosts and networks", () => {
+  it("targets hosts by IP, hostname or URL, and explains lane words", () => {
+    const s = playing("manual");
+    runCommand(s, "phish left");
+    assert.match(lastLine(s, "err"), /not a lane/);
+    runCommand(s, "phish 10.0.0.10");
+    assert.match(lastLine(s, "err"), /your own host/);
+    runCommand(s, "edr 203.0.113.10");
+    assert.match(lastLine(s, "err"), /isn't yours/);
+    assert.equal(s.blueBandwidth, 10);
+    runCommand(s, "sqlmap -u http://203.0.113.20/login?id=1");
+    assert.match(lastLine(s, "ok"), /SQLi Breaker → 203\.0\.113\.20/);
+  });
+
+  it("the core is filtered until an outer host falls, then you pivot", () => {
+    const s = playing("manual");
+    runCommand(s, "rootkit 203.0.113.5");
+    assert.match(lastLine(s, "err"), /filtered/);
+    s.towers.find((t) => t.id === "red-right")!.destroyed = true;
+    runCommand(s, "rootkit core.redcorp.net");
+    assert.match(lastLine(s, "info"), /pivoting via 203\.0\.113\.20/);
+    assert.match(lastLine(s, "ok"), /Rootkit Titan/);
+  });
+
+  it("nmap -sn lists live hosts for free; scans print a service report", () => {
+    const s = playing("manual");
+    runCommand(s, "nmap -sn 203.0.113.0/24");
+    assert.match(lastLine(s, "ok"), /3 hosts up/);
+    assert.equal(s.blueBandwidth, 10);
+    const t = s.towers.find((x) => x.id === "red-right")!;
+    s.units.push(unitFromCard("port-drones", "blue", t.x, t.y + 80, "d1"));
+    stepArena(s, 0.1);
+    assert.match(lastLine(s, "scan"), /443\/tcp/);
+  });
+
+  it("the IDS shows Red's source and Blue's destination, and iptables blocks a source IP", () => {
+    const s = playing("manual");
+    s.redBandwidth = 10;
+    deployCard(s, "red", "sqli-breaker", 135, 300);
+    assert.match(lastLine(s, "ids"), /203\.0\.113\.10 → 10\.0\.0\.10:443/);
+    runCommand(s, "iptables -A INPUT -s 203.0.113.10 -j DROP");
+    assert.match(lastLine(s, "ok"), /DROP 203\.0\.113\.10/);
   });
 });
 

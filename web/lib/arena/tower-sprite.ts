@@ -1,5 +1,6 @@
+import { HOSTS } from "./network";
 import { WEAKNESS_COLOR, WEAKNESS_LABEL } from "./cards";
-import { type Ctx, INK, TAU, TEAM, ellipse, fillStroke, hpBar, outlinedText } from "./draw-kit";
+import { type Ctx, INK, TAU, TEAM, ellipse, fillStroke, hpBar } from "./draw-kit";
 import type { Tower } from "./types";
 
 function rubble(ctx: Ctx, t: Tower, time: number) {
@@ -39,7 +40,10 @@ function badge(ctx: Ctx, t: Tower, cx: number, cy: number) {
 }
 
 export function drawTower(ctx: Ctx, t: Tower, time: number) {
-  if (t.destroyed) return rubble(ctx, t, time);
+  if (t.destroyed) {
+    rubble(ctx, t, time);
+    return ipTag(ctx, t, t.y + t.radius * 1.0 + 18, "");
+  }
   const team = TEAM[t.team];
   const r = t.radius;
   const core = t.lane === "core";
@@ -125,7 +129,21 @@ export function drawTower(ctx: Ctx, t: Tower, time: number) {
   }
 
   hpBar(ctx, t.x, t.y + r * 1.0, r * 2.4, t.hp / t.maxHp, team.main);
-  ctx.font = "900 11px ui-rounded, system-ui, sans-serif";
+  ipTag(ctx, t, t.y + r * 1.0 + 18, team.light);
+}
+
+// The host's address under it: what you type to target it.
+function ipTag(ctx: Ctx, t: Tower, y: number, color: string) {
+  const text = HOSTS[t.id].ip;
+  ctx.font = "700 11px ui-monospace, 'SF Mono', Menlo, monospace";
+  const w = ctx.measureText(text).width + 12;
+  ctx.fillStyle = "rgba(18, 20, 27, 0.85)";
+  ctx.beginPath();
+  ctx.roundRect(t.x - w / 2, y - 8, w, 16, 8);
+  ctx.fill();
+  ctx.fillStyle = t.destroyed ? "#6b7180" : color;
   ctx.textAlign = "center";
-  outlinedText(ctx, String(Math.ceil(t.hp)), t.x, t.y + r * 1.0 + 20, "#f3efe6", 3);
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, t.x, y + 0.5);
+  ctx.textBaseline = "alphabetic";
 }

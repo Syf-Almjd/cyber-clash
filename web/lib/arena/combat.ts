@@ -1,4 +1,6 @@
 import { ARENA_H, ARENA_W, CARDS, LEFT_BRIDGE_X, RIGHT_BRIDGE_X, RIVER_Y, WEAKNESS_LABEL } from "./cards";
+import { pushTerm } from "./commands";
+import { ipOf, scanReport } from "./network";
 import type { ArenaState, Tower, Unit, Weakness } from "./types";
 
 export function spawnBurst(state: ArenaState, x: number, y: number, color: string, count: number): void {
@@ -21,7 +23,12 @@ export function spawnBurst(state: ArenaState, x: number, y: number, color: strin
 function revealTower(state: ArenaState, tower: Tower): void {
   if (tower.weaknessKnown) return;
   tower.weaknessKnown = true;
-  if (tower.team === "red") state.scans += 1;
+  if (tower.team === "red") {
+    state.scans += 1;
+    const [head, row] = scanReport(tower);
+    pushTerm(state, "scan", head);
+    pushTerm(state, "scan", row);
+  }
   state.floatingTexts.push({ x: tower.x, y: tower.y - tower.radius * 3, text: `SCANNED: ${WEAKNESS_LABEL[tower.weakness]}`, color: "#9cc7ef", ttl: 1.4 });
   state.spellEffects.push({ id: `scan-${state.nextEntityId++}`, team: "blue", x: tower.x, y: tower.y, radius: 74, color: "#4fb3d9", ttl: 0.65, maxTtl: 0.65, label: "", kind: "ring" });
   state.pendingSfx.push("scan");
@@ -42,7 +49,7 @@ function coachWeakTower(state: ArenaState, tower: Tower): void {
     id: `coach-weak-${state.nextEntityId++}`,
     title: "THE BOSS: Your tower is weak!",
     message: `${tower.name} is weak to ${WEAKNESS_LABEL[tower.weakness]} and Red just hit it for bonus damage.`,
-    counterCommand: "tap your tower -> patch (2 BW)",
+    counterCommand: `patch ${ipOf(tower.id)} --accept <type>`,
     ttl: 6.5,
   };
 }

@@ -33,14 +33,6 @@ function buildTerrain(): HTMLCanvasElement {
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  // lane names: these are the words players type
-  ctx.font = "900 20px ui-monospace, Menlo, monospace";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(243, 239, 230, 0.35)";
-  for (const [bx, name] of [[LEFT_BRIDGE_X, "LEFT"], [RIGHT_BRIDGE_X, "RIGHT"]] as const) {
-    ctx.fillText(name, bx, RIVER_Y - 48);
-    ctx.fillText(name, bx, RIVER_Y + 70);
-  }
   // props: crates and cable runs so the floor is not empty
   for (const [x, y, red] of [[22, 300, true], [498, 270, true], [22, 500, false], [498, 520, false], [270, 250, true], [270, 540, false]] as const) {
     ctx.fillStyle = red ? "#7a4a47" : "#3d6a82";

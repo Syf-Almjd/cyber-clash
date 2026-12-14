@@ -162,7 +162,7 @@ export interface CommandLogLine {
 
 export interface TermLine {
   id: string;
-  kind: "cmd" | "ok" | "err" | "ai" | "info" | "why" | "ids" | "auto";
+  kind: "cmd" | "ok" | "err" | "ai" | "info" | "why" | "ids" | "auto" | "scan";
   text: string;
 }
 

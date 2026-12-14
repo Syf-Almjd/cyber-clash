@@ -1,4 +1,5 @@
 import { CARDS, WEAKNESS_LABEL, WEAKNESS_ORDER } from "./cards";
+import { ipOf } from "./network";
 import type { ArenaState, Team, Weakness } from "./types";
 
 export const PATCH_COST = 2;
@@ -22,7 +23,7 @@ export function patchTower(state: ArenaState, towerId: string, team: Team, accep
   state.pendingSfx.push("deploy");
   state.commandLog = [
     ...state.commandLog.slice(-11),
-    { id: `cmd-${state.nextEntityId++}`, team, text: `patch ${t.lane} --accept ${accept} (was ${old})`, timeStr: `${Math.floor(state.elapsedSec)}s` },
+    { id: `cmd-${state.nextEntityId++}`, team, text: `patch ${ipOf(t.id)} --accept ${accept} (was ${old})`, timeStr: `${Math.floor(state.elapsedSec)}s` },
   ];
 
   if (team === "blue") {
@@ -35,8 +36,8 @@ export function patchTower(state: ArenaState, towerId: string, team: Team, accep
         state.coachAlert = {
           id: `coach-patch-${state.nextEntityId++}`,
           title: "THE BOSS: Wrong patch!",
-          message: `${t.name} now keeps a ${WEAKNESS_LABEL[accept]} weakness, and Red's ${CARDS[attacker.cardId].name} is already on the field.`,
-          counterCommand: `patch ${t.lane} --accept <other type> (after ${PATCH_COOLDOWN}s)`,
+          message: `Red already has a ${CARDS[attacker.cardId].name} out. That is exactly the ${WEAKNESS_LABEL[accept]} weakness you kept.`,
+          counterCommand: `patch ${ipOf(t.id)} --accept <other> (in ${PATCH_COOLDOWN}s)`,
           ttl: 6.5,
         };
       }

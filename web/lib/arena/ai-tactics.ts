@@ -1,6 +1,7 @@
 import { CARDS, RIVER_Y, WEAKNESS_LABEL, WEAKNESS_ORDER } from "./cards";
 import { readyCards } from "./cooldowns";
 import { commandFor, deployPoint, laneOfX, laneX, pushTerm } from "./commands";
+import { hostIp, ipOf } from "./network";
 import { patchTower } from "./patching";
 import type { ArenaState, CardDef, CardId, CoachAlert, HelperSuggestion, Lane, Team, Weakness } from "./types";
 
@@ -26,12 +27,11 @@ export function computeHelperSuggestion(state: ArenaState): HelperSuggestion | n
       if (t.team !== "blue" || t.destroyed || t.patchCooldown > 0) continue;
       const a = attackerNear(state, "red", t, 340);
       if (!a) continue;
-      const lane = t.lane === "core" ? "core" : t.lane;
       const accept = safestAccept(state, "red", t.weakness);
       return {
         kind: "patch", cardId: null, towerId: t.id, lane: t.lane === "core" ? "left" : t.lane,
-        reason: `${t.name} is weak to ${WEAKNESS_LABEL[t.weakness]} and Red ${CARDS[a.cardId].name} is closing in. Red has no ${WEAKNESS_LABEL[accept]} on the field, so accept that one.`,
-        command: `patch ${lane} --accept ${accept}`,
+        reason: `${CARDS[a.cardId].name} is closing in on ${ipOf(t.id)}. Keep ${WEAKNESS_LABEL[accept]} instead; Red has none.`,
+        command: `patch ${ipOf(t.id)} --accept ${accept}`,
       };
     }
   }
@@ -46,7 +46,7 @@ export function computeHelperSuggestion(state: ArenaState): HelperSuggestion | n
     if (!id) return null;
     return {
       kind: "card", cardId: id, lane,
-      reason: heavy ? `Heavy ${CARDS[worst.cardId].name} is pushing the ${lane} lane. Counter it now.` : swarm ? `A Red swarm is crowding the ${lane} bridge. Clear it.` : `A Red unit is heading down the ${lane} lane. Intercept it.`,
+      reason: heavy ? `${CARDS[worst.cardId].name} is pushing toward ${hostIp("blue", lane)}.` : swarm ? `A swarm is hitting ${hostIp("blue", lane)}.` : `Intruder heading for ${hostIp("blue", lane)}.`,
       command: commandFor(id, lane),
     };
   }
@@ -57,18 +57,18 @@ export function computeHelperSuggestion(state: ArenaState): HelperSuggestion | n
     const id = pick(WEAKNESS_ORDER.map((w) => (w === "sqli" ? "sqli-breaker" : w === "phish" ? "phish-swarm" : "rootkit-titan") as CardId).filter((c) => CARDS[c].attackType === known.weakness));
     if (id) {
       const lane = known.lane as Lane;
-      return { kind: "card", cardId: id, lane, reason: `${known.name} is weak to ${WEAKNESS_LABEL[known.weakness]}. ${CARDS[id].name} deals double damage to it.`, command: commandFor(id, lane) };
+      return { kind: "card", cardId: id, lane, reason: `${ipOf(known.id)} is weak to ${WEAKNESS_LABEL[known.weakness]}. Hit it for double damage.`, command: commandFor(id, lane) };
     }
   }
   const unknown = outer.find((t) => !t.weaknessKnown);
   if (unknown && ready.includes("port-drones")) {
     const lane = unknown.lane as Lane;
-    return { kind: "card", cardId: "port-drones", lane, reason: `You don't know ${unknown.name}'s weakness yet. Scan it first.`, command: commandFor("port-drones", lane) };
+    return { kind: "card", cardId: "port-drones", lane, reason: `Scan ${ipOf(unknown.id)} to find its weak service.`, command: commandFor("port-drones", lane) };
   }
   const push = pick(["sqli-breaker", "rootkit-titan", "phish-swarm", "soc-sentinel"]);
   if (!push) return null;
   const lane: Lane = outer[0] ? (outer[0].lane as Lane) : "left";
-  return { kind: "card", cardId: push, lane, reason: `Lane is quiet. Pressure Red's ${lane} tower.`, command: commandFor(push, lane) };
+  return { kind: "card", cardId: push, lane, reason: `All quiet. Pressure ${hostIp("red", lane)}.`, command: commandFor(push, lane) };
 }
 
 export function checkPlayerMistake(state: ArenaState, card: CardDef, x: number, y: number, hits: number): CoachAlert | null {
@@ -79,7 +79,7 @@ export function checkPlayerMistake(state: ArenaState, card: CardDef, x: number, 
     state.coachInterventions += 1;
     return {
       id: `coach-${state.nextEntityId++}`, title: "THE BOSS: Wasted command!",
-      message: `${card.name} hit nothing. Check the IDS log or 'status' before spending a big command.`,
+      message: `${card.name} hit nothing. Read the IDS log before you spend big.`,
       counterCommand: "status", ttl: 6.5,
     };
   }
@@ -91,7 +91,7 @@ export function checkPlayerMistake(state: ArenaState, card: CardDef, x: number, 
     const ol = laneOfX(other.x);
     return {
       id: `coach-${state.nextEntityId++}`, title: "THE BOSS: Undefended lane!",
-      message: `${CARDS[other.cardId].name} is hitting your ${ol} tower while you pushed ${lane}.`,
+      message: `${CARDS[other.cardId].name} is hitting ${hostIp("blue", ol)} while you attacked.`,
       counterCommand: commandFor("firewall-turret", ol), ttl: 6.5,
     };
   }
@@ -159,7 +159,7 @@ export function stepAutomatedBlueAI(state: ArenaState, dt: number, deploy: Deplo
     const old = t.weakness;
     const accept = safestAccept(state, "red", old);
     if (patchTower(state, t.id, "blue", accept)) {
-      say(`patch ${t.lane} --accept ${accept}`, `${t.name} was weak to ${WEAKNESS_LABEL[old]} and Red ${CARDS[a.cardId].name} approached. Red has no ${WEAKNESS_LABEL[accept]} out.`);
+      say(`patch ${ipOf(t.id)} --accept ${accept}`, `${CARDS[a.cardId].name} incoming; Red has no ${WEAKNESS_LABEL[accept]}.`);
       state.blueAiCooldown = 1.4;
       return;
     }
@@ -174,7 +174,7 @@ export function stepAutomatedBlueAI(state: ArenaState, dt: number, deploy: Deplo
     const spell = CARDS[id].role === "spell";
     const pt = id === "zeroday-strike" ? { x: threat.x, y: threat.y } : deployPoint(id, lane);
     if (deploy(state, "blue", id, pt.x, pt.y)) {
-      say(id === "zeroday-strike" ? `cve-2026 incoming-${lane}` : commandFor(id, lane), `Red ${CARDS[threat.cardId].name} entered the ${lane} lane${spell ? "" : "; hold it before it reaches the tower"}.`);
+      say(id === "zeroday-strike" ? `cve-2026 ${hostIp("blue", lane)}` : commandFor(id, lane), `${CARDS[threat.cardId].name} is heading for ${hostIp("blue", lane)}${spell ? "" : "; hold it"}.`);
       state.blueAiCooldown = state.doubleElixir ? 1.5 : 2.6;
       return;
     }
@@ -190,15 +190,15 @@ export function stepAutomatedBlueAI(state: ArenaState, dt: number, deploy: Deplo
   if (known) {
     id = matchingCard(ready, known.weakness);
     lane = known.lane as Lane;
-    why = `${known.name} is weak to ${WEAKNESS_LABEL[known.weakness]}, so this deals double damage.`;
+    why = `${ipOf(known.id)} is weak to ${WEAKNESS_LABEL[known.weakness]}: double damage.`;
   } else if (unknown && ready.includes("port-drones")) {
     id = "port-drones";
     lane = unknown.lane as Lane;
-    why = `${unknown.name}'s weakness is unknown. Scan before committing.`;
+    why = `${ipOf(unknown.id)} is unscanned.`;
   } else {
     id = ready.find((c) => c === "sqli-breaker" || c === "rootkit-titan" || c === "phish-swarm") ?? ready[0];
     lane = state.cardsPlayed % 2 === 0 ? "left" : "right";
-    why = "No better information, so apply pressure.";
+    why = "No intel yet; apply pressure.";
   }
   const pt = CARDS[id!].role === "spell" ? { x: laneX(lane), y: 155 } : deployPoint(id!, lane);
   if (id && deploy(state, "blue", id, pt.x, pt.y)) {

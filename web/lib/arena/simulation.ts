@@ -78,10 +78,10 @@ export function createArenaState(condition: ArenaCondition, nowMs = Date.now()):
     spellsWasted: 0,
     startedAtMs: nowMs,
   };
-  pushTerm(state, "info", "CYBER CLASH terminal. Type 'help' for commands.");
-  if (condition === "coach") pushTerm(state, "ai", "AI> I'm your helper. Try 'ai what should I do' or 'man nmap'. You make the calls.");
-  if (condition === "manual") pushTerm(state, "info", "Manual mode: no AI help. Read the [IDS] lines and 'status'.");
-  if (condition === "automated") pushTerm(state, "info", "Auto-Commander: the AI types the commands. Watch and read its reasons.");
+  pushTerm(state, "info", "connected to soc-jumpbox · scope 203.0.113.0/24");
+  pushTerm(state, "info", "type 'hosts' to see targets, 'help' for commands");
+  if (condition === "coach") pushTerm(state, "ai", "AI> I'll suggest moves. You make the calls.");
+  if (condition === "automated") pushTerm(state, "info", "auto mode: the AI types. Read its reasons.");
   return state;
 }
 
@@ -190,9 +190,10 @@ export function deployCard(state: ArenaState, team: Team, cardId: CardId, x: num
   const lane = x < ARENA_W / 2 ? "left" : "right";
   state.commandLog = [
     ...state.commandLog.slice(-11),
-    { id: `cmd-${state.nextEntityId++}`, team, text: commandFor(cardId, lane), timeStr: fmtTime(state.elapsedSec) },
+    { id: `cmd-${state.nextEntityId++}`, team, text: commandFor(cardId, lane, team), timeStr: fmtTime(state.elapsedSec) },
   ];
-  if (team === "red") pushTerm(state, "ids", idsLine(cardId, lane));
+  const ids = team === "red" ? idsLine(cardId, lane) : null;
+  if (ids) pushTerm(state, "ids", ids);
 
   let hits = 0;
   if (card.role === "spell") hits = castSpell(state, team, cardId, x, y);

@@ -1,5 +1,6 @@
 import { ARENA_W, CARDS, COOLDOWN, LEFT_BRIDGE_X, RIGHT_BRIDGE_X, RIVER_Y, WEAKNESS_LABEL } from "./cards";
-import type { ArenaState, CardId, Lane, TermLine } from "./types";
+import { HOSTS, hostIp } from "./network";
+import type { ArenaState, CardId, Lane, TermLine, Team } from "./types";
 
 export interface CmdSpec {
   name: string;
@@ -11,51 +12,52 @@ export interface CmdSpec {
 
 export const SPECS: CmdSpec[] = [
   {
-    name: "nmap", card: "port-drones", usage: "nmap -sV <left|right>",
-    what: "Send scout drones. Drones near an enemy tower SCAN its weakness.",
+    name: "nmap", card: "port-drones", usage: "nmap -sV <ip>",
+    what: "Send scout drones at a host. When they get close, they reveal its weak service.",
     real: "nmap finds open ports and service versions. Attackers recon with it; defenders run it on themselves to see what is exposed.",
   },
   {
-    name: "phish", card: "phish-swarm", usage: "phish <left|right>",
-    what: "Fast phishing swarm. Double damage on PHISH-weak towers.",
-    real: "Phishing tricks people into handing over credentials. Training and mail filtering are the defence.",
+    name: "phish", card: "phish-swarm", usage: "phish <ip>",
+    what: "Fast phishing swarm. Double damage on hosts with a weak mail server.",
+    real: "Phishing tricks people into handing over credentials. Training, mail filtering (SPF/DMARC) and MFA are the defence.",
   },
   {
-    name: "edr", card: "soc-sentinel", usage: "edr <left|right>",
-    what: "Deploy a SOC sentinel that intercepts attackers.",
+    name: "edr", card: "soc-sentinel", usage: "edr <your-ip>",
+    what: "Put an EDR sentinel on one of your hosts. It intercepts intruders.",
     real: "EDR agents watch endpoints for suspicious behaviour and can isolate a compromised machine.",
   },
   {
-    name: "sqlmap", card: "sqli-breaker", usage: "sqlmap <left|right>",
-    what: "Tower hunter. Double damage on SQLi-weak towers.",
+    name: "sqlmap", card: "sqli-breaker", usage: "sqlmap -u <ip>",
+    what: "Tower hunter. Double damage on hosts with an injectable web app.",
     real: "SQL injection abuses unchecked input to run database queries. Parameterised queries fix it.",
   },
   {
-    name: "rootkit", card: "rootkit-titan", usage: "rootkit <left|right>",
-    what: "Slow armoured tank. Double damage on ROOT-weak towers.",
-    real: "A rootkit hides deep in a system with high privileges. Least privilege and integrity checks help.",
+    name: "rootkit", card: "rootkit-titan", usage: "rootkit <ip>",
+    what: "Slow armoured tank. Double damage on hosts with an old kernel.",
+    real: "A rootkit hides deep in a system with high privileges. Least privilege, patching and integrity checks help.",
   },
   {
-    name: "iptables", card: "firewall-turret", usage: "iptables -A INPUT -j DROP <left|right>",
-    what: "Raise a firewall turret for 26s that blocks and blasts a lane.",
-    real: "iptables filters packets. A DROP rule silently discards traffic that matches it.",
+    name: "iptables", card: "firewall-turret", usage: "iptables -A INPUT -s <attacker-ip> -j DROP",
+    what: "Block an attacker. Raises a firewall turret for 26s on the path that IP attacks.",
+    real: "iptables filters packets. A DROP rule for a source address silently discards everything it sends.",
   },
   {
-    name: "cve-2026", card: "zeroday-strike", usage: "cve-2026 <left|right|core|incoming-left|incoming-right>",
-    what: "Meteor strike on a red tower, or on the enemy units in a lane.",
+    name: "cve-2026", card: "zeroday-strike", usage: "cve-2026 <ip>",
+    what: "Zero-day strike. Aim at a red host to hit it, or at your own host to wipe the intruders on it.",
     real: "A zero-day is a flaw nobody has patched yet. Attackers use it before defenders even know it exists.",
   },
   {
-    name: "sys-patch", card: "hotfix-shield", usage: "sys-patch --hotfix <left|right>",
-    what: "Heal and shield your units and tower in that lane.",
+    name: "sys-patch", card: "hotfix-shield", usage: "sys-patch --hotfix <your-ip>",
+    what: "Heal and shield one of your hosts and the units around it.",
     real: "A hotfix patches a live system fast. Exposed services should be patched first.",
   },
   {
-    name: "patch", usage: "patch <left|right|core> --accept <sqli|phish|rootkit>",
-    what: "Harden a tower. It will stay weak to ONLY the type you accept (2 BW).",
+    name: "patch", usage: "patch <your-ip> --accept <sqli|phish|rootkit>",
+    what: "Harden a host. It stays weak to ONLY the type you accept (2 BW).",
     real: "You can rarely fix everything. Risk acceptance means choosing which weakness to live with, ideally the one nobody is exploiting.",
   },
-  { name: "status", usage: "status", what: "Show tower health, weaknesses and ready commands.", real: "An asset inventory: you cannot defend what you cannot see." },
+  { name: "hosts", usage: "hosts", what: "List every host on both networks.", real: "Know your scope: which addresses are yours and which you are authorised to test." },
+  { name: "status", usage: "status", what: "Host health, known weaknesses and ready commands.", real: "An asset inventory: you cannot defend what you cannot see." },
   { name: "help", usage: "help", what: "List commands.", real: "" },
   { name: "man", usage: "man <command>", what: "Read the manual page for a command.", real: "" },
   { name: "ai", usage: "ai <question>", what: "Ask the AI helper. It explains and suggests; you decide.", real: "" },
@@ -63,17 +65,21 @@ export const SPECS: CmdSpec[] = [
 ];
 
 export const SPEC_BY_NAME: Record<string, CmdSpec> = Object.fromEntries(SPECS.map((s) => [s.name, s]));
-export const LANE_WORDS: Record<string, Lane> = { left: "left", l: "left", right: "right", r: "right" };
-export const KEYWORDS = new Set(["INPUT", "DROP", "TCP"]);
 
-export function commandFor(cardId: CardId, lane: Lane): string {
-  const spec = SPECS.find((s) => s.card === cardId)!;
+// The command a team would type to play this card on this lane.
+export function commandFor(cardId: CardId, lane: Lane, team: Team = "blue"): string {
+  const enemy: Team = team === "blue" ? "red" : "blue";
+  const them = hostIp(enemy, lane);
+  const mine = hostIp(team, lane);
   switch (cardId) {
-    case "port-drones": return `nmap -sV ${lane}`;
-    case "firewall-turret": return `iptables -A INPUT -j DROP ${lane}`;
-    case "zeroday-strike": return `cve-2026 ${lane}`;
-    case "hotfix-shield": return `sys-patch --hotfix ${lane}`;
-    default: return `${spec.name} ${lane}`;
+    case "port-drones": return `nmap -sV ${them}`;
+    case "phish-swarm": return `phish ${them}`;
+    case "sqli-breaker": return `sqlmap -u ${them}`;
+    case "rootkit-titan": return `rootkit ${them}`;
+    case "soc-sentinel": return `edr ${mine}`;
+    case "firewall-turret": return `iptables -A INPUT -s ${them} -j DROP`;
+    case "zeroday-strike": return `cve-2026 ${them}`;
+    case "hotfix-shield": return `sys-patch --hotfix ${mine}`;
   }
 }
 
@@ -92,11 +98,18 @@ export function manLines(spec: CmdSpec): string[] {
   ];
 }
 
-export function idsLine(cardId: CardId, lane: Lane): string {
+const IDS_PORT: Partial<Record<CardId, string>> = {
+  "port-drones": "*", "phish-swarm": "25", "sqli-breaker": "443", "rootkit-titan": "22", "zeroday-strike": "8443",
+};
+
+// What Blue's IDS sees when Red attacks. Defensive Red moves are invisible to it.
+export function idsLine(cardId: CardId, lane: Lane): string | null {
+  const port = IDS_PORT[cardId];
+  if (!port) return null;
   const c = CARDS[cardId];
-  const kind = c.attackType ? WEAKNESS_LABEL[c.attackType] : cardId === "port-drones" ? "recon scan" : "exploit attempt";
+  const sig = c.attackType ? WEAKNESS_LABEL[c.attackType] : cardId === "port-drones" ? "port scan" : "RCE attempt";
   const tool = SPECS.find((s) => s.card === cardId)!.name;
-  return `[IDS] ${tool} activity on ${lane} lane (${kind})`;
+  return `[IDS] ${hostIp("red", lane)} → ${hostIp("blue", lane)}:${port}  ${tool} · ${sig}`;
 }
 
 function editDistance(a: string, b: string): number {
@@ -138,7 +151,10 @@ export function deployPoint(cardId: CardId, lane: Lane): { x: number; y: number 
   return { x: laneX(lane), y: RIVER_Y + 60 };
 }
 
-const COMPLETIONS = ["left", "right", "core", "incoming-left", "incoming-right", "--accept", "--hotfix", "-sV", "-A", "INPUT", "-j", "DROP", "sqli", "phish", "rootkit"];
+const COMPLETIONS = [
+  ...Object.values(HOSTS).flatMap((h) => [h.ip, h.host]),
+  "--accept", "--hotfix", "-sV", "-sn", "-u", "-A", "-s", "INPUT", "-j", "DROP", "sqli", "phish", "rootkit",
+];
 
 export function autocomplete(input: string, ghost: string | null): string {
   if (input === "" && ghost) return ghost;
