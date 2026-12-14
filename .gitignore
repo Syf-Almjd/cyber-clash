@@ -1,0 +1,22 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.vercel
+.env*
+!.env.example
+coverage/
+
+# Flutter
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+mobile/android/
+mobile/ios/
+mobile/web/
+mobile/macos/
+mobile/linux/
+mobile/windows/
+
+.DS_Store
