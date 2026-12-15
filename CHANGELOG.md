@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 (2026-12-15)
+
+- **Fix: Find opponent failed in Firefox** with "Couldn't reach the matchmaking server". Matchmaking now uses one reusable seeker connection, knocks on every queue slot before claiming one, and survives broker hiccups.
+- **Fix: slow Safari connections** were given up on too early. The connect timeout is now 12s.
+- **Networking:** dropped PeerJS's bundled TURN relay, which no longer works. Added more STUN servers, and optional relay settings (`NEXT_PUBLIC_TURN_URLS`, `NEXT_PUBLIC_TURN_USERNAME`, `NEXT_PUBLIC_TURN_CREDENTIAL`) for players on strict networks.
+- **Escape** closes the guide, the friends panel and the search.
+- **Short and landscape screens:** the lobby scrolls instead of being clipped.
+
 ## 1.2.0 (2026-12-15)
 
 - **Prompt injection:** Red hides instructions in an HTTP User-Agent that reaches Blue's IDS log. Pip reads the log and is poisoned into suggesting you firewall your own host. Following it takes the host offline for 12s; `ai --reset` or ignoring it resists. Auto AI falls for it on its own. Three new telemetry metrics, and a research-mode toggle.

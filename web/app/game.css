@@ -434,3 +434,7 @@ html, body {
   .cc-emote-toggle { width: 38px; height: 38px; }
   .cc-bubble-emoji { font-size: 32px; }
 }
+
+/* Short or landscape screens: the lobby scrolls instead of being clipped. */
+.cc-lobby-backdrop { overflow-y: auto; align-items: flex-start; }
+.cc-lobby { margin: auto; }

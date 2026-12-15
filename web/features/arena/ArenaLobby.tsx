@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CardIcon } from "./CardIcon";
 import { CharacterPortrait } from "./CharacterPortrait";
 import { FriendsPanel, SearchPanel } from "./FriendsPanel";
@@ -44,6 +44,20 @@ export function ArenaLobby({
   const [friends, setFriends] = useState(false);
   const searching = net.phase === "searching";
   const friendsOpen = !searching && (friends || net.phase !== "idle");
+  const busy = net.phase === "hosting" || net.phase === "joining";
+
+  // Escape closes whatever is on top.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (showGuide) setShowGuide(false);
+      else if (showManual) setShowManual(false);
+      else if (searching || busy) onCancelRoom();
+      else if (friendsOpen) { setFriends(false); if (net.phase === "error") onCancelRoom(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showGuide, showManual, searching, busy, friendsOpen, net.phase, onCancelRoom]);
 
   return (
     <div className="cc-lobby-backdrop" style={{ fontFamily: FONT }}>

@@ -12,6 +12,28 @@ const PREFIX = "cyberclash-v1-";
 const QUEUE = "cyberclash-v1-queue-";
 const SLOTS = 8;
 const HEARTBEAT_MS = 2000;
+
+// Public STUN finds each player's public address, which is enough for most
+// home and office networks. PeerJS's bundled free TURN relay no longer hands
+// out candidates, so it is dropped (dead servers only slow ICE down). Strict
+// NATs need a relay: set NEXT_PUBLIC_TURN_URLS (comma-separated),
+// NEXT_PUBLIC_TURN_USERNAME and NEXT_PUBLIC_TURN_CREDENTIAL at build time.
+function iceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [
+    { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+    { urls: "stun:stun.cloudflare.com:3478" },
+  ];
+  const turn = process.env.NEXT_PUBLIC_TURN_URLS;
+  if (turn) {
+    servers.push({
+      urls: turn.split(",").map((u) => u.trim()).filter(Boolean),
+      username: process.env.NEXT_PUBLIC_TURN_USERNAME,
+      credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
+    });
+  }
+  return servers;
+}
+const PEER_OPTS = () => ({ debug: 0, config: { iceServers: iceServers() } });
 const SILENCE_MS = 9000;
 
 export const EMOTES = ["😂", "😡", "😭", "👍", "😎", "🤯", "GG", "Nice hack!"] as const;
@@ -29,6 +51,22 @@ export type RoomMsg =
   | { t: "bye" };
 
 type PeerErr = { type?: string };
+
+/** Waits until a peer is registered with the broker. */
+function openPeer(peer: Peer, signal: AbortSignal): Promise<Peer> {
+  return new Promise((resolve, reject) => {
+    const fail = (why: string) => { peer.destroy(); reject(new Error(why)); };
+    const timer = setTimeout(() => fail("Couldn't reach the matchmaking server. Check your connection."), 10000);
+    signal.addEventListener("abort", () => { clearTimeout(timer); fail("cancelled"); }, { once: true });
+    peer.on("open", () => { clearTimeout(timer); resolve(peer); });
+    peer.on("error", (e) => {
+      if (peer.open) return;
+      clearTimeout(timer);
+      console.warn("[cyber-clash] broker error:", errType(e));
+      fail("Couldn't reach the matchmaking server. Check your connection.");
+    });
+  });
+}
 const errType = (e: unknown) => (e as PeerErr).type;
 
 export function newPin(): string {
@@ -83,7 +121,7 @@ export class Room {
     const { Peer } = await import("peerjs");
     for (let attempt = 0; attempt < 4; attempt++) {
       const pin = newPin();
-      const peer = new Peer(PREFIX + pin, { debug: 0 });
+      const peer = new Peer(PREFIX + pin, PEER_OPTS());
       const result = await new Promise<Room | "taken">((resolve, reject) => {
         signal.addEventListener("abort", () => { peer.destroy(); reject(new Error("cancelled")); });
         peer.on("open", () => onPin(pin));
@@ -101,27 +139,77 @@ export class Room {
   /**
    * Finds a random opponent. Resolves with the room and whether this browser
    * hosts the match (the host plays Blue and runs the simulation).
+   *
+   * One anonymous "seeker" peer first knocks on every queue slot. If nobody is
+   * waiting, this browser claims the lowest free slot and waits there itself.
    */
   static async match(signal: AbortSignal): Promise<{ room: Room; host: boolean }> {
     const { Peer } = await import("peerjs");
-    const aborted = () => new Error("cancelled");
-    for (let round = 0; round < 3; round++) {
-      for (let slot = 0; slot < SLOTS; slot++) {
-        if (signal.aborted) throw aborted();
-        const claim = await Room.claimSlot(Peer, slot, signal);
-        if (claim === "taken") {
-          const room = await Room.tryOpponent(Peer, slot, signal);
+    const cancelled = () => new Error("cancelled");
+    const seeker = await openPeer(new Peer(PEER_OPTS()), signal);
+    try {
+      for (let round = 0; round < 3; round++) {
+        for (let slot = 0; slot < SLOTS; slot++) {
+          if (signal.aborted) throw cancelled();
+          const room = await Room.knock(seeker, slot, signal);
           if (room) return { room, host: false };
-          continue;
         }
-        return { room: claim, host: true };
+        for (let slot = 0; slot < SLOTS; slot++) {
+          if (signal.aborted) throw cancelled();
+          const claim = await Room.claimSlot(Peer, slot, signal);
+          if (claim === "error") break;
+          if (claim !== "taken") {
+            seeker.destroy();
+            return { room: claim, host: true };
+          }
+          // Someone grabbed it a moment ago: they are waiting for exactly us.
+          const room = await Room.knock(seeker, slot, signal);
+          if (room) return { room, host: false };
+        }
       }
+    } catch (e) {
+      seeker.destroy();
+      throw e;
     }
-    throw new Error("The queue is busy right now. Try again in a moment.");
+    seeker.destroy();
+    if (signal.aborted) throw cancelled();
+    throw new Error("Couldn't reach the matchmaking server. Check your connection and try again.");
   }
 
-  private static claimSlot(P: typeof Peer, slot: number, signal: AbortSignal): Promise<Room | "taken"> {
-    const peer = new P(QUEUE + slot, { debug: 0 });
+  /** Asks whoever waits in a slot for a match. Resolves null if nobody answers. */
+  private static knock(seeker: Peer, slot: number, signal: AbortSignal): Promise<Room | null> {
+    const target = QUEUE + slot;
+    return new Promise((resolve) => {
+      let done = false;
+      const conn = seeker.connect(target, { reliable: true, serialization: "json" });
+      const give = (room: Room | null) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        seeker.off("error", onErr);
+        signal.removeEventListener("abort", onAbort);
+        if (!room) conn.close();
+        resolve(room);
+      };
+      const onErr = (e: unknown) => {
+        // The broker answers "peer-unavailable" at once for an empty slot.
+        if (errType(e) === "peer-unavailable" && String((e as Error).message).includes(target)) give(null);
+      };
+      const onAbort = () => give(null);
+      const timer = setTimeout(() => give(null), 12000);
+      seeker.on("error", onErr);
+      signal.addEventListener("abort", onAbort, { once: true });
+      // The waiting player says hello only to the first caller.
+      conn.on("data", (d) => {
+        if ((d as RoomMsg).t === "hello" && !done) give(new Room(seeker, conn));
+      });
+      conn.on("close", () => give(null));
+      conn.on("error", () => give(null));
+    });
+  }
+
+  private static claimSlot(P: typeof Peer, slot: number, signal: AbortSignal): Promise<Room | "taken" | "error"> {
+    const peer = new P(QUEUE + slot, PEER_OPTS());
     return new Promise((resolve, reject) => {
       let matched = false;
       const onAbort = () => { peer.destroy(); reject(new Error("cancelled")); };
@@ -130,7 +218,7 @@ export class Room {
         if (matched) return conn.close();
         matched = true;
         // A caller whose channel never opens must not hold the slot hostage.
-        const stuck = setTimeout(() => { matched = false; conn.close(); }, 8000);
+        const stuck = setTimeout(() => { matched = false; conn.close(); }, 14000);
         conn.on("open", () => {
           clearTimeout(stuck);
           signal.removeEventListener("abort", onAbort);
@@ -142,45 +230,20 @@ export class Room {
       });
       peer.on("error", (e) => {
         if (matched) return;
+        const t = errType(e);
+        if (t === "peer-unavailable") return; // not about our own id
         signal.removeEventListener("abort", onAbort);
         peer.destroy();
-        if (errType(e) === "unavailable-id") resolve("taken");
-        else reject(new Error("Couldn't reach the matchmaking server. Check your connection."));
+        if (t !== "unavailable-id") console.warn("[cyber-clash] queue slot error:", t);
+        resolve(t === "unavailable-id" ? "taken" : "error");
       });
-    });
-  }
-
-  private static tryOpponent(P: typeof Peer, slot: number, signal: AbortSignal): Promise<Room | null> {
-    const peer = new P({ debug: 0 });
-    return new Promise((resolve) => {
-      let done = false;
-      const give = (room: Room | null) => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        if (!room) peer.destroy();
-        resolve(room);
-      };
-      const timer = setTimeout(() => give(null), 6000);
-      signal.addEventListener("abort", () => give(null), { once: true });
-      peer.on("open", () => {
-        const conn = peer.connect(QUEUE + slot, { reliable: true, serialization: "json" });
-        // The waiting player says hello only to the first caller.
-        conn.on("data", (d) => {
-          if ((d as RoomMsg).t !== "hello" || done) return;
-          const room = new Room(peer, conn);
-          give(room);
-        });
-        conn.on("close", () => give(null));
-      });
-      peer.on("error", () => give(null));
     });
   }
 
   /** Joins a friend's room by PIN. */
   static async join(pin: string): Promise<Room> {
     const { Peer } = await import("peerjs");
-    const peer = new Peer({ debug: 0 });
+    const peer = new Peer(PEER_OPTS());
     return new Promise<Room>((resolve, reject) => {
       const timer = setTimeout(() => { peer.destroy(); reject(new Error("No answer. Check the PIN and that your friend's room is open.")); }, 12000);
       peer.on("open", () => {

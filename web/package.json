@@ -1,6 +1,6 @@
 {
   "name": "cyber-clash-web",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Cyber Clash: a red-vs-blue tower fight you play by typing real security commands.",
   "type": "module",

@@ -126,7 +126,7 @@ It's the same failure as an LLM agent that reads a web page, email or log file a
 
 **Emotes:** tap the bubble button to send 😂 😡 😭 👍 😎 🤯 GG or *Nice hack!* They pop over your base on both screens. You can mute the other side. In solo games the Red AI reacts too, laughing when it takes a tower and sulking when it loses one.
 
-**How it works, with no game server:** browsers connect peer-to-peer over WebRTC (PeerJS). The public PeerJS broker only introduces them. The host runs the only simulation and streams 20 snapshots a second; the guest sends typed commands back. Matchmaking is a queue of 8 well-known peer IDs: you either claim a free slot and wait, or connect to the player waiting in a taken one. The waiting player frees the slot as soon as a match starts. A 2-second heartbeat detects a dropped opponent.
+**How it works, with no game server:** browsers connect peer-to-peer over WebRTC (PeerJS). The public PeerJS broker only introduces them. The host runs the only simulation and streams 20 snapshots a second; the guest sends typed commands back. Matchmaking is a queue of 8 well-known peer IDs: you first knock on every slot for a waiting player, and only if nobody answers do you claim a free slot and wait. The waiting player frees the slot as soon as a match starts. A 2-second heartbeat detects a dropped opponent.
 
 ## Three ways to play: the human–AI experiment
 
@@ -236,7 +236,7 @@ docs/                  arena rules, design review, study protocol
 - [ ] More weakness types: XSS, credential stuffing, misconfigured S3
 - [ ] Replay viewer built from the exported action log
 - [ ] Optional LLM-powered coach for free play (kept out of study mode)
-- [ ] TURN relay fallback for players behind strict NATs
+- [ ] A hosted TURN relay by default for players behind strict NATs (supported today through `NEXT_PUBLIC_TURN_*` settings)
 - [ ] Ranked queue with a simple Elo kept in the browser
 
 Ideas and PRs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
